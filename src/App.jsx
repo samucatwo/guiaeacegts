@@ -11,6 +11,7 @@ import './App.css'
 
 const TimestampEditor = lazy(() => import('./pages/TimestampEditor').then((module) => ({ default: module.TimestampEditor })))
 const Notes = lazy(() => import('./pages/Notes').then((module) => ({ default: module.Notes })))
+const MascaraRI = lazy(() => import('./pages/MascaraRI').then((module) => ({ default: module.MascaraRI })))
 const Topologia41 = lazy(() => import('./pages/topologias/Topologia41').then((module) => ({ default: module.Topologia41 })))
 const Topologia42 = lazy(() => import('./pages/topologias/Topologia42').then((module) => ({ default: module.Topologia42 })))
 const Topologia50 = lazy(() => import('./pages/topologias/Topologia50').then((module) => ({ default: module.Topologia50 })))
@@ -30,6 +31,7 @@ function App() {
     const titles = {
       notas: 'Notas | GUIA EACE',
       timestamp: 'Timestamp Fotográfico | GUIA EACE',
+      'mascara-ri': 'Máscara RI | GUIA EACE',
       'topologia-4-1': 'Topologia 4.1 | GUIA EACE',
       'topologia-4-2': 'Topologia 4.2 | GUIA EACE',
       'topologia-5-0': 'Topologia 5.0 | GUIA EACE',
@@ -76,6 +78,10 @@ function App() {
           ) : activeView === 'notas' ? (
             <Suspense fallback={<div className="empty-state">Carregando notas...</div>}>
               <Notes />
+            </Suspense>
+          ) : activeView === 'mascara-ri' ? (
+            <Suspense fallback={<div className="empty-state">Carregando Máscara RI...</div>}>
+              <MascaraRI />
             </Suspense>
           ) : activeView === 'topologia-4-1' ? (
             <Suspense fallback={<div className="empty-state">Carregando Topologia 4.1...</div>}>

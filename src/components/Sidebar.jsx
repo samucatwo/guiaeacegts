@@ -3,6 +3,7 @@ import {
   Camera,
   ChevronDown,
   ChevronRight,
+  FileText,
   Home,
   LayoutList,
   Network,
@@ -90,6 +91,15 @@ export function Sidebar({ activeView, onNavigate, isOpen, onClose, categories })
             <Camera size={18} />
             <span>Timestamp Fotográfico</span>
             {activeView === 'timestamp' && <ChevronRight size={15} />}
+          </button>
+
+          <button
+            className={`nav-item mascara-ri-nav-item ${activeView === 'mascara-ri' ? 'active' : ''}`}
+            onClick={() => onNavigate('mascara-ri')}
+          >
+            <FileText size={18} />
+            <span>Máscara RI</span>
+            {activeView === 'mascara-ri' && <ChevronRight size={15} />}
           </button>
 
           {/* NOVO MENU LATERAL: TOPOLOGIAS (Expansível / Retrátil) */}

@@ -1,0 +1,536 @@
+.mascara-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: rise .35s ease both;
+}
+
+.mascara-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.mascara-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.mascara-title-icon {
+  display: grid;
+  flex: 0 0 46px;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: 5px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.mascara-intro h1 {
+  margin: 8px 0 7px;
+  color: var(--text-h);
+  font: 700 34px/1.1 var(--heading);
+  letter-spacing: -.03em;
+}
+
+.mascara-intro p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mascara-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 20px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.mascara-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.mascara-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.mascara-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mascara-card-header h2 {
+  margin: 6px 0 0;
+  color: var(--text-h);
+  font: 650 17px var(--heading);
+}
+
+.mascara-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mascara-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mascara-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--text-h);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.mascara-field input,
+.mascara-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-h);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  transition: border-color .18s;
+}
+
+.mascara-field input:focus,
+.mascara-field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.mascara-field input::placeholder,
+.mascara-field textarea::placeholder {
+  color: var(--text-soft);
+}
+
+.mascara-field textarea {
+  min-height: 128px;
+  resize: vertical;
+  line-height: 1.65;
+}
+
+.mascara-toggle-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mascara-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s;
+}
+
+.mascara-toggle-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-h);
+}
+
+.mascara-toggle-btn.is-selected.is-yes {
+  border-color: #66c59b;
+  color: #66c59b;
+  background: rgba(102, 197, 155, .14);
+}
+
+.mascara-toggle-btn.is-selected.is-no {
+  border-color: #e28b83;
+  color: #e28b83;
+  background: rgba(226, 139, 131, .14);
+}
+
+:root[data-theme='light'] .mascara-toggle-btn.is-selected.is-yes {
+  border-color: #17774f;
+  color: #17774f;
+  background: rgba(23, 119, 79, .1);
+}
+
+:root[data-theme='light'] .mascara-toggle-btn.is-selected.is-no {
+  border-color: #b94037;
+  color: #b94037;
+  background: rgba(185, 64, 55, .1);
+}
+
+.mascara-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border: 1px solid rgba(239, 117, 117, .35);
+  border-radius: 7px;
+  color: #ffaaaa;
+  background: rgba(239, 117, 117, .09);
+  font-size: 12px;
+}
+
+:root[data-theme='light'] .mascara-error {
+  color: #a53d3d;
+}
+
+.mascara-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mascara-primary-btn,
+.mascara-secondary-btn,
+.mascara-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, color .18s, transform .18s;
+}
+
+.mascara-primary-btn {
+  border: 1px solid var(--accent);
+  color: #071527;
+  background: var(--accent);
+}
+
+.mascara-primary-btn:hover:not(:disabled) {
+  border-color: #81bdff;
+  background: #81bdff;
+  transform: translateY(-1px);
+}
+
+.mascara-secondary-btn {
+  border: 1px solid var(--border-strong);
+  color: var(--text-h);
+  background: var(--bg);
+}
+
+.mascara-secondary-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mascara-copy-btn {
+  border: 1px solid var(--accent);
+  color: #071527;
+  background: var(--accent);
+  white-space: nowrap;
+}
+
+.mascara-copy-btn:hover:not(:disabled) {
+  border-color: #81bdff;
+  background: #81bdff;
+  transform: translateY(-1px);
+}
+
+.mascara-copy-btn.is-copied {
+  border-color: #66c59b;
+  color: #0b1f17;
+  background: #66c59b;
+}
+
+.mascara-primary-btn:disabled,
+.mascara-secondary-btn:disabled,
+.mascara-copy-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.mascara-preview-card {
+  border-top: 2px solid var(--accent);
+}
+
+.mascara-preview-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mascara-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mascara-output {
+  margin: 0;
+  padding: 16px;
+  min-height: 240px;
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-h);
+  background: var(--bg);
+  font: 12px/1.65 var(--sans);
+}
+
+.mascara-output-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  padding: 24px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-soft);
+  background: var(--bg);
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.mascara-draft-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mascara-entries-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mascara-entries-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mascara-entries-header h2 {
+  margin: 4px 0 0;
+  color: var(--text-h);
+  font: 650 18px var(--heading);
+}
+
+.mascara-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mascara-entry-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.mascara-entry-item.is-editing {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.mascara-entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mascara-entry-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mascara-entry-index {
+  padding: 3px 7px;
+  border-radius: 4px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  font: 700 10px var(--heading);
+}
+
+.mascara-entry-school {
+  color: var(--text-h);
+  font: 700 13px var(--heading);
+}
+
+.mascara-entry-badge {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mascara-entry-badge.is-yes {
+  color: #66c59b;
+  background: rgba(102, 197, 155, .14);
+}
+
+.mascara-entry-badge.is-no {
+  color: #e28b83;
+  background: rgba(226, 139, 131, .14);
+}
+
+:root[data-theme='light'] .mascara-entry-badge.is-yes {
+  color: #17774f;
+}
+
+:root[data-theme='light'] .mascara-entry-badge.is-no {
+  color: #b94037;
+}
+
+.mascara-entry-meta {
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.mascara-entry-devolutiva {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mascara-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mascara-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color .18s, color .18s;
+}
+
+.mascara-icon-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mascara-icon-btn.is-danger:hover {
+  border-color: #e28b83;
+  color: #e28b83;
+}
+
+@media (max-width: 960px) {
+  .mascara-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .mascara-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mascara-intro h1 {
+    font-size: 28px;
+  }
+
+  .mascara-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .mascara-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mascara-entry-item {
+    flex-direction: column;
+  }
+
+  .mascara-entry-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

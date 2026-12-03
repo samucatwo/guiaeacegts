@@ -16,6 +16,8 @@ export function Header({ theme, onToggleTheme, onOpenMenu, searchTerm, onSearch,
       ? 'Notas'
       : activeView === 'timestamp'
       ? 'Timestamp Fotográfico'
+      : activeView === 'mascara-ri'
+      ? 'Máscara RI'
       : activeView === 'inicio'
       ? 'Início'
       : activeView === 'paralizados'
