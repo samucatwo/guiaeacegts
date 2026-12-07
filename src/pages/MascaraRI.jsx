@@ -2,16 +2,23 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   Check,
+  CheckCircle2,
   Copy,
+  Eye,
+  EyeOff,
   FileText,
+  Loader2,
   Pencil,
   Plus,
   RotateCcw,
+  Search,
   Trash2,
 } from 'lucide-react'
 import './mascara-ri.css'
 
 const STORAGE_KEY = 'eace-mascara-ri-entries'
+const TOKEN_STORAGE_KEY = 'eace-mascara-ri-token'
+const CHAMADOS_API_BASE = 'https://172.16.252.204/api/v1/chamados'
 const RI_DIVIDER = '================================================='
 
 const SUPPORT_OPTIONS = [
@@ -37,6 +44,14 @@ function loadStoredEntries() {
     return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
+  }
+}
+
+function loadStoredToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY) || ''
+  } catch {
+    return ''
   }
 }
 
@@ -74,7 +89,20 @@ export function MascaraRI() {
   const [editingId, setEditingId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [copied, setCopied] = useState(false)
+  const [chamadoId, setChamadoId] = useState('')
+  const [token, setToken] = useState(loadStoredToken)
+  const [showToken, setShowToken] = useState(false)
+  const [isFetching, setIsFetching] = useState(false)
+  const [fetchFeedback, setFetchFeedback] = useState(null)
   const copyTimerRef = useRef(null)
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, token)
+    } catch {
+      // Ignora falhas de persistência em modos restritos do navegador
+    }
+  }, [token])
 
   useEffect(() => {
     try {
@@ -139,7 +167,113 @@ export function MascaraRI() {
     }
 
     setForm(INITIAL_FORM)
+    setChamadoId('')
+    setFetchFeedback(null)
     setErrorMessage('')
+  }
+
+  const handleFetchChamado = async (event) => {
+    event.preventDefault()
+    setFetchFeedback(null)
+    if (errorMessage) setErrorMessage('')
+
+    const trimmedId = chamadoId.trim()
+    const cleanToken = token.trim().replace(/^Bearer\s+/i, '').trim()
+
+    if (!trimmedId) {
+      setFetchFeedback({
+        type: 'error',
+        message: 'Informe o ID do chamado para realizar a busca.',
+      })
+      return
+    }
+
+    if (!cleanToken) {
+      setFetchFeedback({
+        type: 'error',
+        message: 'Informe o Token (Bearer) para autenticar a requisição.',
+      })
+      return
+    }
+
+    setIsFetching(true)
+    try {
+      const response = await fetch(`${CHAMADOS_API_BASE}/${encodeURIComponent(trimmedId)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${cleanToken}`,
+          Accept: 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          setFetchFeedback({
+            type: 'error',
+            message: `Token inválido ou expirado (HTTP ${response.status}). Verifique o Bearer token.`,
+          })
+          return
+        }
+
+        if (response.status === 404) {
+          setFetchFeedback({
+            type: 'error',
+            message: `Chamado #${trimmedId} não encontrado (HTTP 404).`,
+          })
+          return
+        }
+
+        let apiDetail = ''
+        try {
+          const errData = await response.json()
+          apiDetail = errData?.message || errData?.detail || errData?.error || ''
+        } catch {
+          apiDetail = ''
+        }
+
+        setFetchFeedback({
+          type: 'error',
+          message: apiDetail || `Erro ao consultar o chamado (HTTP ${response.status}).`,
+        })
+        return
+      }
+
+      const data = await response.json()
+      const payload = data?.data ?? data?.chamado ?? data ?? {}
+
+      const escola = payload.escola_nome != null ? String(payload.escola_nome).trim() : ''
+      const inep = payload.escola_inep != null ? String(payload.escola_inep).trim() : ''
+      const devolutiva =
+        payload.ultima_nota_texto != null ? String(payload.ultima_nota_texto).trim() : ''
+
+      setForm((prev) => ({
+        ...prev,
+        escola,
+        inep,
+        devolutiva,
+      }))
+
+      const missing = []
+      if (!escola) missing.push('Escola')
+      if (!inep) missing.push('INEP')
+      if (!devolutiva) missing.push('Devolutiva')
+
+      setFetchFeedback({
+        type: 'success',
+        message:
+          missing.length === 0
+            ? `Chamado #${trimmedId} importado! Escola, INEP e Devolutiva preenchidos automaticamente.`
+            : `Chamado #${trimmedId} importado! Campos sem retorno na API: ${missing.join(', ')}.`,
+      })
+    } catch {
+      setFetchFeedback({
+        type: 'error',
+        message:
+          'Não foi possível conectar à API (172.16.252.204). Verifique a conexão com a rede/VPN, se o certificado HTTPS foi aceito no navegador ou se o CORS está liberado.',
+      })
+    } finally {
+      setIsFetching(false)
+    }
   }
 
   const handleClearForm = () => {
@@ -246,6 +380,78 @@ export function MascaraRI() {
               <h2>{editingId ? 'Atualizar registro na lista' : 'Dados do atendimento'}</h2>
             </div>
           </div>
+
+          <form className="mascara-api-box" onSubmit={handleFetchChamado}>
+            <div className="mascara-api-header">
+              <span className="eyebrow">Importar dados via API</span>
+            </div>
+
+            <div className="mascara-api-grid">
+              <label className="mascara-field">
+                <span>ID do Chamado</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={chamadoId}
+                  onChange={(event) => {
+                    setChamadoId(event.target.value)
+                    if (fetchFeedback) setFetchFeedback(null)
+                  }}
+                  placeholder="Ex.: 12345"
+                />
+              </label>
+
+              <label className="mascara-field">
+                <span>Token</span>
+                <div className="mascara-token-input">
+                  <input
+                    type={showToken ? 'text' : 'password'}
+                    autoComplete="off"
+                    value={token}
+                    onChange={(event) => {
+                      setToken(event.target.value)
+                      if (fetchFeedback) setFetchFeedback(null)
+                    }}
+                    placeholder="Cole o Bearer token..."
+                  />
+                  <button
+                    type="button"
+                    className="mascara-token-toggle"
+                    onClick={() => setShowToken((prev) => !prev)}
+                    aria-label={showToken ? 'Ocultar token' : 'Mostrar token'}
+                    title={showToken ? 'Ocultar token' : 'Mostrar token'}
+                  >
+                    {showToken ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </label>
+
+              <button type="submit" className="mascara-api-btn" disabled={isFetching}>
+                {isFetching ? (
+                  <Loader2 size={15} className="mascara-spin" />
+                ) : (
+                  <Search size={15} />
+                )}
+                <span>{isFetching ? 'Buscando...' : 'Buscar chamado'}</span>
+              </button>
+            </div>
+
+            {fetchFeedback && (
+              <div
+                className={
+                  fetchFeedback.type === 'success' ? 'mascara-success' : 'mascara-error'
+                }
+                role={fetchFeedback.type === 'error' ? 'alert' : 'status'}
+              >
+                {fetchFeedback.type === 'success' ? (
+                  <CheckCircle2 size={16} />
+                ) : (
+                  <AlertCircle size={16} />
+                )}
+                <span>{fetchFeedback.message}</span>
+              </div>
+            )}
+          </form>
 
           <form className="mascara-form" onSubmit={handleSubmit}>
             <label className="mascara-field">

@@ -511,6 +511,123 @@
   color: #e28b83;
 }
 
+.mascara-api-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.mascara-api-box .mascara-field input {
+  background: var(--surface);
+}
+
+.mascara-api-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mascara-api-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, .55fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.mascara-token-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.mascara-token-input input {
+  padding-right: 36px;
+}
+
+.mascara-token-toggle {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--text-soft);
+  background: transparent;
+  cursor: pointer;
+  transition: color .18s, background .18s;
+}
+
+.mascara-token-toggle:hover {
+  color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.mascara-api-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 7px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s, transform .18s;
+}
+
+.mascara-api-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: #071527;
+  background: var(--accent);
+  transform: translateY(-1px);
+}
+
+.mascara-api-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.mascara-spin {
+  animation: mascara-spin .85s linear infinite;
+}
+
+@keyframes mascara-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mascara-success {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border: 1px solid rgba(102, 197, 155, .35);
+  border-radius: 7px;
+  color: #77d7ae;
+  background: rgba(102, 197, 155, .1);
+  font-size: 12px;
+}
+
+:root[data-theme='light'] .mascara-success {
+  color: #17774f;
+}
+
 @media (max-width: 960px) {
   .mascara-workspace {
     grid-template-columns: 1fr;
@@ -527,8 +644,13 @@
     font-size: 28px;
   }
 
+  .mascara-api-grid,
   .mascara-row-2 {
     grid-template-columns: 1fr;
+  }
+
+  .mascara-api-btn {
+    width: 100%;
   }
 
   .mascara-form-actions {
