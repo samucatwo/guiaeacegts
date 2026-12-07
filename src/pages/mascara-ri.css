@@ -118,6 +118,7 @@
 }
 
 .mascara-field input,
+.mascara-field select,
 .mascara-field textarea {
   width: 100%;
   min-width: 0;
@@ -133,7 +134,17 @@
   transition: border-color .18s;
 }
 
+.mascara-field select {
+  cursor: pointer;
+}
+
+.mascara-field select option {
+  color: var(--text-h);
+  background: var(--surface);
+}
+
 .mascara-field input:focus,
+.mascara-field select:focus,
 .mascara-field textarea:focus {
   outline: none;
   border-color: var(--accent);

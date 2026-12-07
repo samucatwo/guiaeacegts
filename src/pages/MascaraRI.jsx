@@ -14,6 +14,13 @@ import './mascara-ri.css'
 const STORAGE_KEY = 'eace-mascara-ri-entries'
 const RI_DIVIDER = '================================================='
 
+const SUPPORT_OPTIONS = [
+  'CAIO VILANTE',
+  'JOSÉ CHAVES',
+  'MATHEUS GOMES',
+  'SAMUEL AMORIM',
+]
+
 const INITIAL_FORM = {
   escola: '',
   inep: '',
@@ -145,7 +152,7 @@ export function MascaraRI() {
     setForm({
       escola: entry.escola || '',
       inep: entry.inep || '',
-      suporte: entry.suporte || '',
+      suporte: (entry.suporte || '').trim().toUpperCase(),
       resolvido: entry.resolvido === 'NÃO' ? 'NÃO' : 'SIM',
       devolutiva: entry.devolutiva || '',
     })
@@ -265,12 +272,20 @@ export function MascaraRI() {
 
               <label className="mascara-field">
                 <span>Nome do Suporte</span>
-                <input
-                  type="text"
+                <select
                   value={form.suporte}
                   onChange={(event) => updateField('suporte', event.target.value)}
-                  placeholder="Ex.: MATHEUS GOMES"
-                />
+                >
+                  <option value="">Selecione o suporte...</option>
+                  {form.suporte && !SUPPORT_OPTIONS.includes(form.suporte) && (
+                    <option value={form.suporte}>{form.suporte}</option>
+                  )}
+                  {SUPPORT_OPTIONS.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </label>
             </div>
 
