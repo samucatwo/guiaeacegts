@@ -15,8 +15,8 @@ import {
 import { DeleteNoteModal, NoteFormModal } from '../components/notes/NoteModals'
 import { TagManagerModal, TagQuickCreateModal } from '../components/notes/TagModals'
 import { failures } from '../data/failures'
-import { getTagStyle } from '../data/tagColors'
-import { getSupabaseClient } from '../lib/supabaseClient'
+import { getNoteTags, getTagStyle } from '../data/tagColors'
+import { formatSupabaseError, getSupabaseClient } from '../lib/supabaseClient'
 import './notes.css'
 
 const notesQuery = `
@@ -26,7 +26,7 @@ const notesQuery = `
   content,
   created_at,
   views_count,
-  tag:tags(id, name, color)
+  note_tags(tag_id, tag:tags(id, name, color))
 `
 
 async function fetchNotesAndTags() {
@@ -43,10 +43,10 @@ async function fetchNotesAndTags() {
 }
 
 function getLoadErrorMessage(error) {
-  if (error?.code === '42703') {
-    return 'O banco de dados precisa da atualização de colunas (color / views_count). Execute o script SQL em supabase/notes_tags_update.sql no Supabase.'
-  }
-  return 'Não foi possível carregar as notas. Verifique a conexão com o banco de dados.'
+  return formatSupabaseError(
+    error,
+    'Não foi possível carregar as notas. Verifique a conexão com o banco de dados.'
+  )
 }
 
 export function Notes() {
@@ -63,7 +63,7 @@ export function Notes() {
   const [deletingNote, setDeletingNote] = useState(null)
   const [isTagModalOpen, setIsTagModalOpen] = useState(false)
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false)
-  const [selectedTagId, setSelectedTagId] = useState('')
+  const [selectedTagIds, setSelectedTagIds] = useState([])
   const [tagCreatedNotice, setTagCreatedNotice] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -110,6 +110,11 @@ export function Notes() {
     return () => window.clearTimeout(timeout)
   }, [notice])
 
+  const tagsById = useMemo(
+    () => new Map(tags.map((tag) => [String(tag.id), tag])),
+    [tags]
+  )
+
   // Destaca automaticamente as 2 notas mais visualizadas de cada falha (desde que views_count > 0)
   const featuredByNoteId = useMemo(() => {
     const grouped = new Map()
@@ -138,12 +143,14 @@ export function Notes() {
   const filteredNotes = useMemo(() => {
     const searchTerm = search.trim().toLocaleLowerCase('pt-BR')
     const matching = notes.filter((note) => {
-      const tagName = note.tag?.name ?? ''
+      const noteTags = getNoteTags(note, tagsById)
+      const tagNames = noteTags.map((tag) => tag.name).join(' ')
       const matchesSearch =
         !searchTerm ||
-        `${note.content} ${note.failure} ${tagName}`.toLocaleLowerCase('pt-BR').includes(searchTerm)
+        `${note.content} ${note.failure} ${tagNames}`.toLocaleLowerCase('pt-BR').includes(searchTerm)
       const matchesFailure = !failureFilter || note.failure === failureFilter
-      const matchesTag = !tagFilter || String(note.tag_id) === String(tagFilter)
+      const matchesTag =
+        !tagFilter || noteTags.some((tag) => String(tag.id) === String(tagFilter))
       const matchesFeatured = !onlyFeatured || featuredByNoteId.has(note.id)
       return matchesSearch && matchesFailure && matchesTag && matchesFeatured
     })
@@ -158,7 +165,7 @@ export function Notes() {
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     })
-  }, [notes, search, failureFilter, tagFilter, onlyFeatured, featuredByNoteId])
+  }, [notes, tagsById, search, failureFilter, tagFilter, onlyFeatured, featuredByNoteId])
 
   const openNoteForm = async () => {
     setLoadError('')
@@ -170,7 +177,7 @@ export function Notes() {
       if (error) throw error
       setTags(data ?? [])
       setEditingNote(null)
-      setSelectedTagId('')
+      setSelectedTagIds([])
       setTagCreatedNotice(false)
       setIsNoteFormOpen(true)
     } catch (error) {
@@ -187,9 +194,11 @@ export function Notes() {
         .select('id, name, color')
         .order('name', { ascending: true })
       if (error) throw error
-      setTags(data ?? [])
+      const loadedTags = data ?? []
+      const loadedMap = new Map(loadedTags.map((t) => [String(t.id), t]))
+      setTags(loadedTags)
       setEditingNote(note)
-      setSelectedTagId(note.tag_id ? String(note.tag_id) : '')
+      setSelectedTagIds(getNoteTags(note, loadedMap).map((tag) => tag.id))
       setTagCreatedNotice(false)
       setIsNoteFormOpen(true)
     } catch (error) {
@@ -202,7 +211,9 @@ export function Notes() {
     setTags((currentTags) =>
       [...currentTags, tag].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
     )
-    setSelectedTagId(String(tag.id))
+    setSelectedTagIds((currentIds) =>
+      currentIds.some((id) => String(id) === String(tag.id)) ? currentIds : [...currentIds, tag.id]
+    )
     setTagCreatedNotice(true)
     setIsTagModalOpen(false)
     setNotice('Tag cadastrada com sucesso!')
@@ -216,7 +227,7 @@ export function Notes() {
   const handleNoteSaved = async (wasEditing) => {
     setIsNoteFormOpen(false)
     setEditingNote(null)
-    setSelectedTagId('')
+    setSelectedTagIds([])
     setNotice(wasEditing ? 'Nota atualizada com sucesso!' : 'Nota cadastrada com sucesso!')
     await loadData()
   }
@@ -305,15 +316,6 @@ export function Notes() {
             ))}
           </select>
         </label>
-        <label className="notes-filter">
-          <span className="visually-hidden">Filtrar por tag</span>
-          <select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}>
-            <option value="">Todas as tags</option>
-            {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>{tag.name}</option>
-            ))}
-          </select>
-        </label>
         <button
           type="button"
           className={`notes-featured-toggle ${onlyFeatured ? 'is-active' : ''}`}
@@ -325,6 +327,35 @@ export function Notes() {
           <span>Destaques</span>
         </button>
       </div>
+
+      {tags.length > 0 && (
+        <div className="notes-tag-filter-bar" role="group" aria-label="Filtrar por tag">
+          <button
+            type="button"
+            className={`notes-tag-filter-chip is-all ${tagFilter === '' ? 'is-active' : ''}`}
+            onClick={() => setTagFilter('')}
+            aria-pressed={tagFilter === ''}
+          >
+            Todas as tags
+          </button>
+          {tags.map((tag) => {
+            const isSelected = String(tagFilter) === String(tag.id)
+            return (
+              <button
+                key={tag.id}
+                type="button"
+                className={`notes-tag-filter-chip ${isSelected ? 'is-active' : ''}`}
+                style={getTagStyle(tag.color)}
+                onClick={() => setTagFilter(isSelected ? '' : String(tag.id))}
+                aria-pressed={isSelected}
+              >
+                <span className="note-tag-dot" aria-hidden="true" />
+                <span>{tag.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {notice && <div className="notes-notice" role="status"><Check size={16} />{notice}</div>}
       {loadError && (
@@ -357,6 +388,7 @@ export function Notes() {
             <NoteCard
               key={note.id}
               note={note}
+              tagsById={tagsById}
               featuredRank={featuredByNoteId.get(note.id) ?? null}
               onEdit={() => openEditNote(note)}
               onDelete={() => setDeletingNote(note)}
@@ -370,9 +402,10 @@ export function Notes() {
         <NoteFormModal
           noteToEdit={editingNote}
           tags={tags}
-          selectedTagId={selectedTagId}
+          tagsById={tagsById}
+          selectedTagIds={selectedTagIds}
           tagCreatedNotice={tagCreatedNotice}
-          onTagChange={setSelectedTagId}
+          onTagsChange={setSelectedTagIds}
           onClose={() => {
             setIsNoteFormOpen(false)
             setEditingNote(null)
@@ -393,6 +426,7 @@ export function Notes() {
         <TagManagerModal
           tags={tags}
           notes={notes}
+          tagsById={tagsById}
           onClose={() => setIsTagManagerOpen(false)}
           onTagsChanged={handleTagsChanged}
         />
@@ -401,6 +435,7 @@ export function Notes() {
       {deletingNote && (
         <DeleteNoteModal
           note={deletingNote}
+          tagsById={tagsById}
           onClose={() => setDeletingNote(null)}
           onDeleted={handleNoteDeleted}
         />
@@ -409,10 +444,11 @@ export function Notes() {
   )
 }
 
-function NoteCard({ note, featuredRank, onEdit, onDelete, onCopied }) {
+function NoteCard({ note, tagsById, featuredRank, onEdit, onDelete, onCopied }) {
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState('')
   const viewsCount = Number(note.views_count) || 0
+  const noteTags = getNoteTags(note, tagsById)
 
   const copyNote = async () => {
     setCopyError('')
@@ -477,11 +513,19 @@ function NoteCard({ note, featuredRank, onEdit, onDelete, onCopied }) {
       </div>
 
       <div className="note-card-field">
-        <span className="note-field-label">Tag</span>
-        <span className="note-tag" style={getTagStyle(note.tag?.color)}>
-          <span className="note-tag-dot" aria-hidden="true" />
-          {note.tag?.name ?? 'Tag indisponível'}
-        </span>
+        <span className="note-field-label">{noteTags.length > 1 ? 'Tags' : 'Tag'}</span>
+        <div className="note-tags-list">
+          {noteTags.length > 0 ? (
+            noteTags.map((tag) => (
+              <span key={tag.id} className="note-tag" style={getTagStyle(tag.color)}>
+                <span className="note-tag-dot" aria-hidden="true" />
+                {tag.name}
+              </span>
+            ))
+          ) : (
+            <span className="note-tag">Tag indisponível</span>
+          )}
+        </div>
       </div>
 
       <div className="note-card-field note-content-field">

@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { AlertCircle, Plus, Trash2, X } from 'lucide-react'
+import { AlertCircle, Check, Plus, Trash2, X } from 'lucide-react'
 import { failures } from '../../data/failures'
-import { getTagStyle } from '../../data/tagColors'
-import { getSupabaseClient } from '../../lib/supabaseClient'
+import { getNoteTags, getTagStyle } from '../../data/tagColors'
+import { formatSupabaseError, getSupabaseClient } from '../../lib/supabaseClient'
 
 export function NoteFormModal({
   noteToEdit,
   tags,
-  selectedTagId,
+  tagsById,
+  selectedTagIds,
   tagCreatedNotice,
-  onTagChange,
+  onTagsChange,
   onClose,
   onOpenTag,
   onSaved,
@@ -20,12 +21,20 @@ export function NoteFormModal({
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
-  const selectedTag = tags.find((tag) => String(tag.id) === String(selectedTagId))
+  const toggleTag = (tagId) => {
+    const key = String(tagId)
+    const exists = selectedTagIds.some((id) => String(id) === key)
+    if (exists) {
+      onTagsChange(selectedTagIds.filter((id) => String(id) !== key))
+    } else {
+      onTagsChange([...selectedTagIds, tagId])
+    }
+  }
 
   const saveNote = async (event) => {
     event.preventDefault()
-    if (!failure || !selectedTagId || !content.trim()) {
-      setError('Selecione uma falha, uma tag e preencha o texto da nota.')
+    if (!failure || selectedTagIds.length === 0 || !content.trim()) {
+      setError('Selecione uma falha, ao menos uma tag e preencha o texto da nota.')
       return
     }
 
@@ -35,29 +44,57 @@ export function NoteFormModal({
       const supabase = getSupabaseClient()
       const payload = {
         failure,
-        tag_id: selectedTagId,
+        tag_id: selectedTagIds[0],
         content: content.trim(),
       }
 
+      let noteId = noteToEdit?.id
+
       if (isEditing) {
-        const { error: updateError } = await supabase
+        const { data: updatedRows, error: updateError } = await supabase
           .from('notes')
           .update(payload)
           .eq('id', noteToEdit.id)
+          .select('id')
         if (updateError) throw updateError
+        if (!updatedRows?.length) {
+          throw new Error('A atualização foi bloqueada pelas políticas RLS da tabela notes.')
+        }
+
+        const { error: clearLinksError } = await supabase
+          .from('note_tags')
+          .delete()
+          .eq('note_id', noteId)
+        if (clearLinksError) throw clearLinksError
       } else {
-        const { error: insertError } = await supabase.from('notes').insert(payload)
+        const { data: createdNote, error: insertError } = await supabase
+          .from('notes')
+          .insert(payload)
+          .select('id')
+          .single()
         if (insertError) throw insertError
+        noteId = createdNote.id
       }
+
+      const linksPayload = selectedTagIds.map((tagId) => ({
+        note_id: noteId,
+        tag_id: tagId,
+      }))
+      const { error: linksError } = await supabase.from('note_tags').insert(linksPayload)
+      if (linksError) throw linksError
 
       await onSaved(isEditing)
     } catch (saveError) {
       console.error('Não foi possível salvar a nota no Supabase.', saveError)
-      setError('Não foi possível salvar a nota. Verifique a conexão e tente novamente.')
+      setError(formatSupabaseError(saveError, 'Não foi possível salvar a nota.'))
     } finally {
       setIsSaving(false)
     }
   }
+
+  const selectedTagsList = selectedTagIds
+    .map((id) => tagsById.get(String(id)))
+    .filter(Boolean)
 
   return (
     <div
@@ -89,36 +126,48 @@ export function NoteFormModal({
           </label>
 
           <div className="note-form-field">
-            <label htmlFor="note-tag">Tag <i>*</i></label>
-            <div className="note-tag-select-row">
-              <select
-                id="note-tag"
-                required
-                value={selectedTagId}
-                onChange={(event) => onTagChange(event.target.value)}
-              >
-                <option value="">Selecione uma tag...</option>
-                {tags.map((tag) => (
-                  <option key={tag.id} value={tag.id}>{tag.name}</option>
-                ))}
-              </select>
-              <button type="button" className="notes-secondary-button" onClick={onOpenTag}>
-                <Plus size={15} /> NOVA TAG
+            <div className="note-tag-field-header">
+              <span>
+                Tags <i>*</i>{' '}
+                <small className="note-tag-counter">
+                  ({selectedTagsList.length}{' '}
+                  {selectedTagsList.length === 1 ? 'selecionada' : 'selecionadas'})
+                </small>
+              </span>
+              <button type="button" className="notes-secondary-button note-inline-add-tag" onClick={onOpenTag}>
+                <Plus size={14} /> NOVA TAG
               </button>
             </div>
-            {selectedTag && (
-              <div className="note-selected-tag-preview">
-                <span>Cor selecionada:</span>
-                <span className="note-tag" style={getTagStyle(selectedTag.color)}>
-                  <span className="note-tag-dot" aria-hidden="true" />
-                  {selectedTag.name}
-                </span>
+
+            {tags.length === 0 ? (
+              <div className="note-tag-picker-empty">
+                Ainda não existem tags. Clique em <strong>NOVA TAG</strong> para criar a primeira.
+              </div>
+            ) : (
+              <div className="note-tag-picker" role="group" aria-label="Selecionar tags da nota">
+                <div className="note-tag-picker-grid">
+                  {tags.map((tag) => {
+                    const isSelected = selectedTagIds.some((id) => String(id) === String(tag.id))
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        className={`note-tag-option ${isSelected ? 'is-selected' : ''}`}
+                        style={getTagStyle(tag.color)}
+                        onClick={() => toggleTag(tag.id)}
+                        aria-pressed={isSelected}
+                      >
+                        <span className="note-tag-dot" aria-hidden="true" />
+                        <span>{tag.name}</span>
+                        {isSelected && <Check size={13} strokeWidth={3} />}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
-            {tags.length === 0 && (
-              <small className="note-form-hint">Ainda não existem tags. Crie sua primeira tag para continuar.</small>
-            )}
-            {tagCreatedNotice && <small className="note-form-success">Tag cadastrada com sucesso!</small>}
+
+            {tagCreatedNotice && <small className="note-form-success">Tag cadastrada e marcada!</small>}
           </div>
 
           <label className="note-form-field">
@@ -148,20 +197,28 @@ export function NoteFormModal({
   )
 }
 
-export function DeleteNoteModal({ note, onClose, onDeleted }) {
+export function DeleteNoteModal({ note, tagsById, onClose, onDeleted }) {
   const [error, setError] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  const noteTags = getNoteTags(note, tagsById)
 
   const handleDelete = async () => {
     setError('')
     setIsDeleting(true)
     try {
-      const { error: deleteError } = await getSupabaseClient().from('notes').delete().eq('id', note.id)
+      const { data: deletedRows, error: deleteError } = await getSupabaseClient()
+        .from('notes')
+        .delete()
+        .eq('id', note.id)
+        .select('id')
       if (deleteError) throw deleteError
+      if (!deletedRows?.length) {
+        throw new Error('A exclusão foi bloqueada pelas políticas RLS da tabela notes.')
+      }
       await onDeleted(note.id)
     } catch (deleteErr) {
       console.error('Não foi possível excluir a nota no Supabase.', deleteErr)
-      setError('Não foi possível excluir a nota. Verifique as permissões no Supabase e tente novamente.')
+      setError(formatSupabaseError(deleteErr, 'Não foi possível excluir a nota.'))
     } finally {
       setIsDeleting(false)
     }
@@ -189,10 +246,18 @@ export function DeleteNoteModal({ note, onClose, onDeleted }) {
           <p>Tem certeza que deseja excluir esta nota permanentemente? Esta ação não pode ser desfeita.</p>
           <div className="delete-note-preview">
             <strong>{note.failure}</strong>
-            <span className="note-tag" style={getTagStyle(note.tag?.color)}>
-              <span className="note-tag-dot" aria-hidden="true" />
-              {note.tag?.name ?? 'Tag indisponível'}
-            </span>
+            <div className="note-tags-list">
+              {noteTags.length > 0 ? (
+                noteTags.map((tag) => (
+                  <span key={tag.id} className="note-tag" style={getTagStyle(tag.color)}>
+                    <span className="note-tag-dot" aria-hidden="true" />
+                    {tag.name}
+                  </span>
+                ))
+              ) : (
+                <span className="note-tag">Sem tag</span>
+              )}
+            </div>
             <p>{note.content}</p>
           </div>
         </div>

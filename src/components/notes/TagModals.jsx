@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Check, Pencil, Plus, Tags, Trash2, X } from 'lucide-react'
-import { DEFAULT_TAG_COLOR, TAG_COLOR_PALETTE, getTagStyle, normalizeTagColor } from '../../data/tagColors'
-import { getSupabaseClient } from '../../lib/supabaseClient'
+import {
+  DEFAULT_TAG_COLOR,
+  TAG_COLOR_PALETTE,
+  getNoteTags,
+  getTagStyle,
+  normalizeTagColor,
+} from '../../data/tagColors'
+import { formatSupabaseError, getSupabaseClient } from '../../lib/supabaseClient'
 
 function TagColorPicker({ value, onChange, disabled, previewName }) {
   const normalized = normalizeTagColor(value)
@@ -92,7 +98,7 @@ export function TagQuickCreateModal({ onClose, onCreated }) {
       onCreated(data)
     } catch (saveError) {
       console.error('Não foi possível cadastrar a tag no Supabase.', saveError)
-      setError('Não foi possível salvar a tag. Verifique a conexão e tente novamente.')
+      setError(formatSupabaseError(saveError, 'Não foi possível salvar a tag.'))
     } finally {
       setIsSaving(false)
     }
@@ -142,7 +148,7 @@ export function TagQuickCreateModal({ onClose, onCreated }) {
   )
 }
 
-export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
+export function TagManagerModal({ tags, notes, tagsById, onClose, onTagsChanged }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState(DEFAULT_TAG_COLOR)
   const [editingTag, setEditingTag] = useState(null)
@@ -154,11 +160,13 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
   const tagUsageMap = useMemo(() => {
     const counts = new Map()
     for (const note of notes) {
-      if (!note.tag_id) continue
-      counts.set(note.tag_id, (counts.get(note.tag_id) || 0) + 1)
+      for (const tag of getNoteTags(note, tagsById)) {
+        const key = String(tag.id)
+        counts.set(key, (counts.get(key) || 0) + 1)
+      }
     }
     return counts
-  }, [notes])
+  }, [notes, tagsById])
 
   const resetForm = () => {
     setName('')
@@ -200,13 +208,20 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
       const payload = { name: tagName, color: normalizeTagColor(color) }
 
       if (editingTag) {
-        const { error: updateError } = await supabase.from('tags').update(payload).eq('id', editingTag.id)
+        const { data: updatedRows, error: updateError } = await supabase
+          .from('tags')
+          .update(payload)
+          .eq('id', editingTag.id)
+          .select('id')
         if (updateError) {
           if (updateError.code === '23505') {
             setError('Já existe uma tag com esse nome.')
             return
           }
           throw updateError
+        }
+        if (!updatedRows?.length) {
+          throw new Error('A atualização foi bloqueada pelas políticas RLS da tabela tags.')
         }
         resetForm()
         await onTagsChanged('Tag atualizada com sucesso!')
@@ -224,7 +239,7 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
       }
     } catch (saveError) {
       console.error('Não foi possível salvar a tag no Supabase.', saveError)
-      setError('Não foi possível salvar a tag. Verifique as permissões no Supabase e tente novamente.')
+      setError(formatSupabaseError(saveError, 'Não foi possível salvar a tag.'))
     } finally {
       setIsSaving(false)
     }
@@ -232,11 +247,11 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
 
   const requestDelete = (tag) => {
     setError('')
-    const usageCount = tagUsageMap.get(tag.id) || 0
+    const usageCount = tagUsageMap.get(String(tag.id)) || 0
     if (usageCount > 0) {
       setConfirmDeleteId(null)
       setError(
-        `A tag "${tag.name}" está vinculada a ${usageCount} ${usageCount === 1 ? 'nota' : 'notas'}. Altere a tag dessas notas antes de excluir.`
+        `A tag "${tag.name}" está vinculada a ${usageCount} ${usageCount === 1 ? 'nota' : 'notas'}. Remova essa tag das notas antes de excluir.`
       )
       return
     }
@@ -247,14 +262,21 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
     setDeletingId(tag.id)
     setError('')
     try {
-      const { error: deleteError } = await getSupabaseClient().from('tags').delete().eq('id', tag.id)
+      const { data: deletedRows, error: deleteError } = await getSupabaseClient()
+        .from('tags')
+        .delete()
+        .eq('id', tag.id)
+        .select('id')
       if (deleteError) {
         if (deleteError.code === '23503') {
-          setError('Esta tag ainda está vinculada a uma ou mais notas. Altere a tag dessas notas antes de excluir.')
+          setError('Esta tag ainda está vinculada a uma ou mais notas. Remova o vínculo antes de excluir.')
           setConfirmDeleteId(null)
           return
         }
         throw deleteError
+      }
+      if (!deletedRows?.length) {
+        throw new Error('A exclusão foi bloqueada pelas políticas RLS da tabela tags.')
       }
 
       if (editingTag?.id === tag.id) resetForm()
@@ -262,7 +284,7 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
       await onTagsChanged('Tag excluída com sucesso!')
     } catch (deleteErr) {
       console.error('Não foi possível excluir a tag no Supabase.', deleteErr)
-      setError('Não foi possível excluir a tag. Verifique as permissões no Supabase e tente novamente.')
+      setError(formatSupabaseError(deleteErr, 'Não foi possível excluir a tag.'))
     } finally {
       setDeletingId(null)
     }
@@ -335,7 +357,7 @@ export function TagManagerModal({ tags, notes, onClose, onTagsChanged }) {
         ) : (
           <div className="tag-manager-list">
             {tags.map((tag) => {
-              const usageCount = tagUsageMap.get(tag.id) || 0
+              const usageCount = tagUsageMap.get(String(tag.id)) || 0
               const isConfirming = confirmDeleteId === tag.id
               const isDeletingThis = deletingId === tag.id
 

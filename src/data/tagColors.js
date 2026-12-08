@@ -27,3 +27,26 @@ export function normalizeTagColor(color) {
 export function getTagStyle(color) {
   return { '--tag-color': normalizeTagColor(color) }
 }
+
+export function getNoteTags(note, tagsById) {
+  const seen = new Set()
+  const result = []
+
+  if (Array.isArray(note?.note_tags)) {
+    for (const link of note.note_tags) {
+      const tag = link?.tag ?? (link?.tag_id != null && tagsById ? tagsById.get(String(link.tag_id)) : null)
+      if (!tag) continue
+      const key = String(tag.id)
+      if (seen.has(key)) continue
+      seen.add(key)
+      result.push(tag)
+    }
+  }
+
+  if (result.length === 0 && note?.tag_id != null && tagsById) {
+    const fallbackTag = tagsById.get(String(note.tag_id))
+    if (fallbackTag) result.push(fallbackTag)
+  }
+
+  return result
+}
