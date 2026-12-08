@@ -1,9 +1,18 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, BookOpen, ClipboardCheck, Clock3, Info, ListChecks, Search, ShieldCheck } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, Info, ListChecks, ShieldCheck } from 'lucide-react'
 import { CategoryCard } from './components/CategoryCard'
+import { CommandPalette } from './components/CommandPalette'
 import { Header } from './components/Header'
+import { HomeDashboard } from './components/HomeDashboard'
 import { Sidebar } from './components/Sidebar'
 import { categories } from './data/paralizados'
+import {
+  applyDisplayPreferences,
+  loadLastView,
+  loadPreferences,
+  saveLastView,
+  savePreferences,
+} from './data/preferences'
 import {
   DEFAULT_THEME_ID,
   LAST_DARK_THEME_STORAGE_KEY,
@@ -15,18 +24,35 @@ import { EscolaDesativada } from './pages/EscolaDesativada'
 import { MudancaEndereco } from './pages/MudancaEndereco'
 import './App.css'
 
-const TimestampEditor = lazy(() => import('./pages/TimestampEditor').then((module) => ({ default: module.TimestampEditor })))
+const TimestampEditor = lazy(() =>
+  import('./pages/TimestampEditor').then((module) => ({ default: module.TimestampEditor }))
+)
 const Notes = lazy(() => import('./pages/Notes').then((module) => ({ default: module.Notes })))
-const MascaraRI = lazy(() => import('./pages/MascaraRI').then((module) => ({ default: module.MascaraRI })))
-const Configuracoes = lazy(() => import('./pages/Configuracoes').then((module) => ({ default: module.Configuracoes })))
-const Topologia41 = lazy(() => import('./pages/topologias/Topologia41').then((module) => ({ default: module.Topologia41 })))
-const Topologia42 = lazy(() => import('./pages/topologias/Topologia42').then((module) => ({ default: module.Topologia42 })))
-const Topologia50 = lazy(() => import('./pages/topologias/Topologia50').then((module) => ({ default: module.Topologia50 })))
+const MascaraRI = lazy(() =>
+  import('./pages/MascaraRI').then((module) => ({ default: module.MascaraRI }))
+)
+const Configuracoes = lazy(() =>
+  import('./pages/Configuracoes').then((module) => ({ default: module.Configuracoes }))
+)
+const Topologia41 = lazy(() =>
+  import('./pages/topologias/Topologia41').then((module) => ({ default: module.Topologia41 }))
+)
+const Topologia42 = lazy(() =>
+  import('./pages/topologias/Topologia42').then((module) => ({ default: module.Topologia42 }))
+)
+const Topologia50 = lazy(() =>
+  import('./pages/topologias/Topologia50').then((module) => ({ default: module.Topologia50 }))
+)
 
 function App() {
   const [activeView, setActiveView] = useState('inicio')
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
+  const [isCommandOpen, setIsCommandOpen] = useState(false)
+  const [lastView, setLastView] = useState(loadLastView)
+  const [notesFilterIntent, setNotesFilterIntent] = useState(null)
+  const [notesKey, setNotesKey] = useState(0)
+
+  const [preferences, setPreferences] = useState(loadPreferences)
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY)
     return isValidThemeId(saved) ? saved : DEFAULT_THEME_ID
@@ -40,10 +66,30 @@ function App() {
     }
   }, [theme])
 
+  useEffect(() => {
+    applyDisplayPreferences(preferences)
+    savePreferences(preferences)
+  }, [preferences])
+
+  useEffect(() => {
+    const handleGlobalKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setIsCommandOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleGlobalKey)
+    return () => window.removeEventListener('keydown', handleGlobalKey)
+  }, [])
+
   const toggleLightDark = () => {
     if (theme === 'light') {
       const lastDark = localStorage.getItem(LAST_DARK_THEME_STORAGE_KEY)
-      setTheme(lastDark && isValidThemeId(lastDark) && lastDark !== 'light' ? lastDark : DEFAULT_THEME_ID)
+      setTheme(
+        lastDark && isValidThemeId(lastDark) && lastDark !== 'light'
+          ? lastDark
+          : DEFAULT_THEME_ID
+      )
     } else {
       setTheme('light')
     }
@@ -62,17 +108,30 @@ function App() {
     document.title = titles[activeView] || 'GUIA EACE'
   }, [activeView])
 
-  const filteredCategories = useMemo(
-    () => categories.filter((category) => `${category.title} ${category.description}`.toLowerCase().includes(searchTerm.toLowerCase())),
-    [searchTerm]
-  )
-  const navigate = (view) => {
+  const navigate = useCallback((view) => {
+    if (view === 'notas') {
+      setNotesFilterIntent(null)
+    }
+    if (view !== 'inicio') {
+      saveLastView(view)
+      setLastView(view)
+    }
     setActiveView(view)
     setIsSidebarOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  }, [])
+
+  const openNotesWithFilter = useCallback((filter) => {
+    setNotesFilterIntent(filter || null)
+    setNotesKey((prev) => prev + 1)
+    saveLastView('notas')
+    setLastView('notas')
+    setActiveView('notas')
+    setIsSidebarOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
   const activeCategory = categories.find((category) => category.id === activeView)
-  const showCategorySearch = activeView === 'inicio' || activeView === 'paralizados'
 
   return (
     <div className="app-shell">
@@ -88,10 +147,8 @@ function App() {
           theme={theme}
           onToggleTheme={toggleLightDark}
           onOpenMenu={() => setIsSidebarOpen(true)}
-          searchTerm={searchTerm}
-          onSearch={setSearchTerm}
+          onOpenCommandPalette={() => setIsCommandOpen(true)}
           activeView={activeView}
-          showSearch={showCategorySearch}
         />
         <main className="main-content">
           {activeView === 'timestamp' ? (
@@ -100,15 +157,27 @@ function App() {
             </Suspense>
           ) : activeView === 'notas' ? (
             <Suspense fallback={<div className="empty-state">Carregando notas...</div>}>
-              <Notes />
+              <Notes
+                key={notesKey}
+                initialFilter={notesFilterIntent}
+                defaultSupport={preferences.defaultSupport}
+              />
             </Suspense>
           ) : activeView === 'mascara-ri' ? (
             <Suspense fallback={<div className="empty-state">Carregando Máscara RI...</div>}>
-              <MascaraRI />
+              <MascaraRI
+                key={`${preferences.defaultSupport}|${preferences.supports.join(',')}`}
+                preferences={preferences}
+              />
             </Suspense>
           ) : activeView === 'configuracoes' ? (
             <Suspense fallback={<div className="empty-state">Carregando Configurações...</div>}>
-              <Configuracoes theme={theme} onSelectTheme={setTheme} />
+              <Configuracoes
+                theme={theme}
+                onSelectTheme={setTheme}
+                preferences={preferences}
+                onUpdatePreferences={setPreferences}
+              />
             </Suspense>
           ) : activeView === 'topologia-4-1' ? (
             <Suspense fallback={<div className="empty-state">Carregando Topologia 4.1...</div>}>
@@ -131,9 +200,15 @@ function App() {
           ) : activeCategory ? (
             <CategoryPage category={activeCategory} onBack={() => navigate('inicio')} />
           ) : activeView === 'paralizados' ? (
-            <CategoriesPage categories={filteredCategories} onOpen={navigate} searchTerm={searchTerm} />
+            <CategoriesPage categories={categories} onOpen={navigate} />
           ) : (
-            <HomePage categories={filteredCategories} onOpen={navigate} />
+            <HomeDashboard
+              categories={categories}
+              onNavigate={navigate}
+              onOpenNotesWithFilter={openNotesWithFilter}
+              onOpenCommandPalette={() => setIsCommandOpen(true)}
+              lastView={lastView}
+            />
           )}
         </main>
         <footer className="footer">
@@ -141,54 +216,19 @@ function App() {
           <span>Base estrutural v1.0</span>
         </footer>
       </div>
+
+      {isCommandOpen && (
+        <CommandPalette
+          onClose={() => setIsCommandOpen(false)}
+          onNavigate={navigate}
+          onOpenNotesWithFilter={openNotesWithFilter}
+        />
+      )}
     </div>
   )
 }
 
-function HomePage({ categories: visibleCategories, onOpen }) {
-  return (
-    <>
-      <section className="welcome-block">
-        <div className="eyebrow"><span className="eyebrow-line" /> Central de orientação</div>
-        <h1>GUIA <em>EACE</em></h1>
-        <p>Consulte procedimentos operacionais e notas técnicas compartilhadas do projeto EACE.</p>
-      </section>
-      <section className="metrics-row">
-        <div className="metric-card accent-metric">
-          <span className="metric-icon"><BookOpen size={18} /></span>
-          <strong>03</strong>
-          <span>Categorias disponíveis</span>
-        </div>
-        <div className="metric-card">
-          <span className="metric-icon"><ClipboardCheck size={18} /></span>
-          <strong>—</strong>
-          <span>Procedimentos publicados</span>
-        </div>
-        <div className="metric-card">
-          <span className="metric-icon"><Clock3 size={18} /></span>
-          <strong>Em breve</strong>
-          <span>Conteúdo operacional</span>
-        </div>
-      </section>
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">Navegação rápida</span>
-          <h2>Categorias de paralisação</h2>
-        </div>
-        <button className="text-button" onClick={() => onOpen('paralizados')}>
-          Ver todas <ArrowLeft size={15} className="rotate-180" />
-        </button>
-      </div>
-      <div className="category-grid">
-        {visibleCategories.map((category) => (
-          <CategoryCard key={category.id} category={category} onOpen={() => onOpen(category.id)} />
-        ))}
-      </div>
-    </>
-  )
-}
-
-function CategoriesPage({ categories: visibleCategories, onOpen, searchTerm }) {
+function CategoriesPage({ categories: visibleCategories, onOpen }) {
   return (
     <>
       <PageIntro
@@ -197,15 +237,11 @@ function CategoriesPage({ categories: visibleCategories, onOpen, searchTerm }) {
         description="Selecione uma situação para acessar sua estrutura de orientação."
         icon={<ListChecks size={22} />}
       />
-      {visibleCategories.length ? (
-        <div className="category-grid">
-          {visibleCategories.map((category) => (
-            <CategoryCard key={category.id} category={category} onOpen={() => onOpen(category.id)} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState searchTerm={searchTerm} />
-      )}
+      <div className="category-grid">
+        {visibleCategories.map((category) => (
+          <CategoryCard key={category.id} category={category} onOpen={() => onOpen(category.id)} />
+        ))}
+      </div>
     </>
   )
 }
@@ -261,16 +297,6 @@ function PageIntro({ eyebrow, title, description, icon }) {
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
-    </div>
-  )
-}
-
-function EmptyState({ searchTerm }) {
-  return (
-    <div className="empty-state">
-      <Search size={22} />
-      <h2>Nenhuma categoria encontrada</h2>
-      <p>Não há resultados para “{searchTerm}”.</p>
     </div>
   )
 }

@@ -25,6 +25,9 @@
   --accent-border: rgba(93, 169, 255, .48);
   --code-bg: #111f33;
   --shadow: 0 16px 34px rgba(0, 0, 0, .22);
+  --text-body-size: 13px;
+  --text-note-size: 12px;
+  --text-card-title: 16px;
 }
 
 :root[data-theme='light'] {
@@ -144,6 +147,54 @@
   --accent-border: rgba(251, 113, 133, .46);
   --code-bg: #231620;
   --shadow: 0 16px 34px rgba(0, 0, 0, .28);
+}
+
+:root[data-font-scale='sm'] {
+  --text-body-size: 12px;
+  --text-note-size: 11px;
+  --text-card-title: 15px;
+}
+
+:root[data-font-scale='lg'] {
+  --text-body-size: 15px;
+  --text-note-size: 14px;
+  --text-card-title: 18px;
+}
+
+:root[data-density='compact'] .main-content {
+  padding: 36px 32px 56px;
+}
+
+:root[data-density='compact'] .notes-page,
+:root[data-density='compact'] .settings-page,
+:root[data-density='compact'] .mascara-page {
+  gap: 18px;
+}
+
+:root[data-density='compact'] .notes-grid {
+  gap: 10px;
+}
+
+:root[data-density='compact'] .note-card,
+:root[data-density='compact'] .mascara-card,
+:root[data-density='compact'] .settings-section {
+  padding: 16px;
+  gap: 12px;
+}
+
+:root[data-density='compact'] .metrics-row {
+  margin: 34px 0 42px;
+  gap: 10px;
+}
+
+:root[data-density='compact'] .metric-card {
+  min-height: 94px;
+  padding: 15px 18px;
+}
+
+:root[data-density='compact'] .category-card {
+  min-height: 210px;
+  padding: 16px;
 }
 
 * { box-sizing: border-box; }

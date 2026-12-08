@@ -1,6 +1,12 @@
 import { Menu, Moon, Search, Sun } from 'lucide-react'
 
-export function Header({ theme, onToggleTheme, onOpenMenu, searchTerm, onSearch, activeView, showSearch }) {
+export function Header({
+  theme,
+  onToggleTheme,
+  onOpenMenu,
+  onOpenCommandPalette,
+  activeView,
+}) {
   const isTopologia = activeView.startsWith('topologia')
   const topologiaSub =
     activeView === 'topologia-4-1'
@@ -47,18 +53,17 @@ export function Header({ theme, onToggleTheme, onOpenMenu, searchTerm, onSearch,
       </div>
 
       <div className="topbar-actions">
-        {showSearch && (
-          <label className="search-box">
-            <Search size={17} />
-            <input
-              value={searchTerm}
-              onChange={(event) => onSearch(event.target.value)}
-              placeholder="Buscar categoria..."
-              aria-label="Buscar categoria"
-            />
-            <kbd>⌘ K</kbd>
-          </label>
-        )}
+        <button
+          type="button"
+          className="global-search-trigger"
+          onClick={onOpenCommandPalette}
+          aria-label="Abrir busca global (Ctrl + K)"
+          title="Busca rápida global (Ctrl + K)"
+        >
+          <Search size={16} />
+          <span className="global-search-label">Busca rápida...</span>
+          <kbd>Ctrl K</kbd>
+        </button>
         <button
           className="theme-toggle"
           onClick={onToggleTheme}

@@ -7,14 +7,16 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Star,
   StickyNote,
   Tags,
   Trash2,
 } from 'lucide-react'
-import { DeleteNoteModal, NoteFormModal } from '../components/notes/NoteModals'
+import { DeleteNoteModal, FillVariablesModal, NoteFormModal } from '../components/notes/NoteModals'
 import { TagManagerModal, TagQuickCreateModal } from '../components/notes/TagModals'
 import { failures } from '../data/failures'
+import { extractNoteVariables } from '../data/noteVariables'
 import { getNoteTags, getTagStyle } from '../data/tagColors'
 import { formatSupabaseError, getSupabaseClient } from '../lib/supabaseClient'
 import './notes.css'
@@ -49,18 +51,19 @@ function getLoadErrorMessage(error) {
   )
 }
 
-export function Notes() {
+export function Notes({ initialFilter, defaultSupport = '' }) {
   const [notes, setNotes] = useState([])
   const [tags, setTags] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [search, setSearch] = useState('')
-  const [failureFilter, setFailureFilter] = useState('')
+  const [search, setSearch] = useState(() => initialFilter?.search || '')
+  const [failureFilter, setFailureFilter] = useState(() => initialFilter?.failure || '')
   const [tagFilter, setTagFilter] = useState('')
   const [onlyFeatured, setOnlyFeatured] = useState(false)
   const [isNoteFormOpen, setIsNoteFormOpen] = useState(false)
   const [editingNote, setEditingNote] = useState(null)
   const [deletingNote, setDeletingNote] = useState(null)
+  const [fillingNote, setFillingNote] = useState(null)
   const [isTagModalOpen, setIsTagModalOpen] = useState(false)
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false)
   const [selectedTagIds, setSelectedTagIds] = useState([])
@@ -410,6 +413,7 @@ export function Notes() {
               featuredRank={featuredByNoteId.get(note.id) ?? null}
               onEdit={() => openEditNote(note)}
               onDelete={() => setDeletingNote(note)}
+              onRequestVariables={() => setFillingNote({ note, variables: extractNoteVariables(note.content) })}
               onCopied={() => handleNoteCopied(note.id)}
             />
           ))}
@@ -458,28 +462,42 @@ export function Notes() {
           onDeleted={handleNoteDeleted}
         />
       )}
+
+      {fillingNote && (
+        <FillVariablesModal
+          note={fillingNote.note}
+          variables={fillingNote.variables}
+          defaultSupport={defaultSupport}
+          onClose={() => setFillingNote(null)}
+          onConfirmCopy={async (textToCopy) => {
+            await copyTextToClipboard(textToCopy)
+            const copiedId = fillingNote.note.id
+            setFillingNote(null)
+            setNotice('Nota copiada com variáveis preenchidas!')
+            await handleNoteCopied(copiedId)
+          }}
+        />
+      )}
     </section>
   )
 }
 
-function NoteCard({ note, tagsById, featuredRank, onEdit, onDelete, onCopied }) {
+function NoteCard({ note, tagsById, featuredRank, onEdit, onDelete, onRequestVariables, onCopied }) {
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState('')
   const viewsCount = Number(note.views_count) || 0
   const noteTags = getNoteTags(note, tagsById)
+  const variables = useMemo(() => extractNoteVariables(note.content), [note.content])
 
   const copyNote = async () => {
     setCopyError('')
+    if (variables.length > 0) {
+      onRequestVariables()
+      return
+    }
+
     try {
-      if (navigator.clipboard?.writeText) {
-        try {
-          await navigator.clipboard.writeText(note.content)
-        } catch {
-          copyWithFallback(note.content)
-        }
-      } else {
-        copyWithFallback(note.content)
-      }
+      await copyTextToClipboard(note.content)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
       onCopied()
@@ -549,6 +567,12 @@ function NoteCard({ note, tagsById, featuredRank, onEdit, onDelete, onCopied }) 
       <div className="note-card-field note-content-field">
         <span className="note-field-label">Texto da nota</span>
         <p>{note.content}</p>
+        {variables.length > 0 && (
+          <div className="note-vars-badge" title="Ao copiar, você poderá preencher estas variáveis">
+            <Sparkles size={12} />
+            <span>Variáveis: {variables.map((v) => `[${v}]`).join(', ')}</span>
+          </div>
+        )}
       </div>
 
       <div className="note-card-footer">
@@ -567,6 +591,19 @@ function NoteCard({ note, tagsById, featuredRank, onEdit, onDelete, onCopied }) 
       {copyError && <p className="note-copy-error" role="alert">{copyError}</p>}
     </article>
   )
+}
+
+async function copyTextToClipboard(content) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(content)
+      return
+    } catch {
+      copyWithFallback(content)
+      return
+    }
+  }
+  copyWithFallback(content)
 }
 
 function copyWithFallback(content) {

@@ -9,19 +9,13 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
+import { DEFAULT_SUPPORTS } from '../data/preferences'
 import './mascara-ri.css'
 
 const STORAGE_KEY = 'eace-mascara-ri-entries'
 const RI_DIVIDER = '================================================='
 
-const SUPPORT_OPTIONS = [
-  'CAIO VILANTE',
-  'JOSÉ CHAVES',
-  'MATHEUS GOMES',
-  'SAMUEL AMORIM',
-]
-
-const INITIAL_FORM = {
+const BASE_FORM = {
   escola: '',
   inep: '',
   suporte: '',
@@ -59,17 +53,23 @@ function formatRIEntry(entry) {
   ].join('\n')
 }
 
-function hasAnyFormInput(form) {
+function hasAnyFormInput(form, defaultSupport = '') {
   return Boolean(
     form.escola.trim() ||
       form.inep.trim() ||
-      form.suporte.trim() ||
+      (form.suporte.trim() && form.suporte.trim() !== defaultSupport) ||
       form.devolutiva.trim()
   )
 }
 
-export function MascaraRI() {
-  const [form, setForm] = useState(INITIAL_FORM)
+export function MascaraRI({ preferences }) {
+  const supportOptions = preferences?.supports?.length ? preferences.supports : DEFAULT_SUPPORTS
+  const defaultSupport = preferences?.defaultSupport || ''
+
+  const [form, setForm] = useState(() => ({
+    ...BASE_FORM,
+    suporte: defaultSupport,
+  }))
   const [entries, setEntries] = useState(loadStoredEntries)
   const [editingId, setEditingId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -92,7 +92,7 @@ export function MascaraRI() {
     }
   }, [])
 
-  const isFormDirty = hasAnyFormInput(form)
+  const isFormDirty = hasAnyFormInput(form, defaultSupport)
 
   const reportText = useMemo(() => {
     if (entries.length > 0) {
@@ -138,12 +138,12 @@ export function MascaraRI() {
       setEntries((prev) => [...prev, { id, ...trimmed }])
     }
 
-    setForm(INITIAL_FORM)
+    setForm({ ...BASE_FORM, suporte: defaultSupport })
     setErrorMessage('')
   }
 
   const handleClearForm = () => {
-    setForm(INITIAL_FORM)
+    setForm({ ...BASE_FORM, suporte: defaultSupport })
     setEditingId(null)
     setErrorMessage('')
   }
@@ -165,7 +165,7 @@ export function MascaraRI() {
     setEntries((prev) => prev.filter((item) => item.id !== id))
     if (editingId === id) {
       setEditingId(null)
-      setForm(INITIAL_FORM)
+      setForm({ ...BASE_FORM, suporte: defaultSupport })
     }
   }
 
@@ -277,10 +277,10 @@ export function MascaraRI() {
                   onChange={(event) => updateField('suporte', event.target.value)}
                 >
                   <option value="">Selecione o suporte...</option>
-                  {form.suporte && !SUPPORT_OPTIONS.includes(form.suporte) && (
+                  {form.suporte && !supportOptions.includes(form.suporte) && (
                     <option value={form.suporte}>{form.suporte}</option>
                   )}
-                  {SUPPORT_OPTIONS.map((name) => (
+                  {supportOptions.map((name) => (
                     <option key={name} value={name}>
                       {name}
                     </option>

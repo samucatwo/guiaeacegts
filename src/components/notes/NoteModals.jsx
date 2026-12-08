@@ -1,6 +1,11 @@
-import { useState } from 'react'
-import { AlertCircle, Check, Plus, Trash2, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { AlertCircle, Check, Clipboard, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { failures } from '../../data/failures'
+import {
+  QUICK_VARIABLES,
+  fillNoteVariables,
+  getDefaultVariableValue,
+} from '../../data/noteVariables'
 import { getNoteTags, getTagStyle } from '../../data/tagColors'
 import { formatSupabaseError, getSupabaseClient } from '../../lib/supabaseClient'
 import { ModalPortal } from './ModalPortal'
@@ -21,6 +26,7 @@ export function NoteFormModal({
   const [content, setContent] = useState(noteToEdit?.content ?? '')
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const textareaRef = useRef(null)
 
   const toggleTag = (tagId) => {
     const key = String(tagId)
@@ -30,6 +36,26 @@ export function NoteFormModal({
     } else {
       onTagsChange([...selectedTagIds, tagId])
     }
+  }
+
+  const insertVariableToken = (token) => {
+    const placeholder = `[${token}]`
+    const el = textareaRef.current
+    if (!el) {
+      setContent((prev) => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}${placeholder}`)
+      return
+    }
+
+    const start = el.selectionStart ?? content.length
+    const end = el.selectionEnd ?? content.length
+    const next = `${content.slice(0, start)}${placeholder}${content.slice(end)}`
+    setContent(next)
+
+    window.requestAnimationFrame(() => {
+      el.focus()
+      const caret = start + placeholder.length
+      el.setSelectionRange(caret, caret)
+    })
   }
 
   const saveNote = async (event) => {
@@ -172,16 +198,36 @@ export function NoteFormModal({
               {tagCreatedNotice && <small className="note-form-success">Tag cadastrada e marcada!</small>}
             </div>
 
-            <label className="note-form-field">
-              <span>Texto da nota <i>*</i></span>
+            <div className="note-form-field">
+              <label htmlFor="note-content-input">Texto da nota <i>*</i></label>
+              <div className="note-variables-bar">
+                <span className="note-variables-label">
+                  <Sparkles size={12} /> Inserir variável:
+                </span>
+                <div className="note-variables-chips">
+                  {QUICK_VARIABLES.map((item) => (
+                    <button
+                      key={item.token}
+                      type="button"
+                      className="note-var-chip"
+                      onClick={() => insertVariableToken(item.token)}
+                      title={`Inserir [${item.token}] no texto`}
+                    >
+                      [{item.token}]
+                    </button>
+                  ))}
+                </div>
+              </div>
               <textarea
+                id="note-content-input"
+                ref={textareaRef}
                 required
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
-                placeholder="Digite aqui a informação, orientação ou procedimento técnico que deseja armazenar..."
+                placeholder="Digite aqui a informação ou procedimento técnico. Use variáveis como [ESCOLA] ou [INEP] para preenchimento rápido ao copiar..."
                 rows={8}
               />
-            </label>
+            </div>
 
             {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
 
@@ -191,6 +237,102 @@ export function NoteFormModal({
               </button>
               <button type="submit" className="notes-primary-button" disabled={isSaving || tags.length === 0}>
                 {isSaving ? 'SALVANDO...' : isEditing ? 'SALVAR ALTERAÇÕES' : 'SALVAR NOTA'}
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </ModalPortal>
+  )
+}
+
+export function FillVariablesModal({ note, variables, defaultSupport, onClose, onConfirmCopy }) {
+  const [values, setValues] = useState(() => {
+    const initial = {}
+    for (const token of variables) {
+      initial[token.toUpperCase()] = getDefaultVariableValue(token, defaultSupport)
+    }
+    return initial
+  })
+  const [error, setError] = useState('')
+
+  const previewText = useMemo(
+    () => fillNoteVariables(note.content, values),
+    [note.content, values]
+  )
+
+  const handleCopy = async (text) => {
+    setError('')
+    try {
+      await onConfirmCopy(text)
+    } catch {
+      setError('Não foi possível copiar para a área de transferência. Verifique as permissões do navegador.')
+    }
+  }
+
+  return (
+    <ModalPortal onEscape={onClose}>
+      <div
+        className="notes-modal-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
+      >
+        <section className="notes-modal note-form-modal" role="dialog" aria-modal="true" aria-labelledby="fill-vars-title">
+          <div className="notes-modal-heading">
+            <div>
+              <span className="eyebrow"><Sparkles size={12} /> VARIÁVEIS DINÂMICAS</span>
+              <h2 id="fill-vars-title">Preencher e copiar nota</h2>
+            </div>
+            <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal">
+              <X size={20} />
+            </button>
+          </div>
+
+          <form
+            className="note-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              handleCopy(previewText)
+            }}
+          >
+            <div className="fill-vars-grid">
+              {variables.map((token, index) => {
+                const key = token.toUpperCase()
+                return (
+                  <label key={key} className="note-form-field">
+                    <span>{token}</span>
+                    <input
+                      autoFocus={index === 0}
+                      type="text"
+                      value={values[key] ?? ''}
+                      onChange={(event) =>
+                        setValues((prev) => ({ ...prev, [key]: event.target.value }))
+                      }
+                      placeholder={`Preencher [${token}]...`}
+                    />
+                  </label>
+                )
+              })}
+            </div>
+
+            <div className="note-form-field">
+              <span>Prévia do texto final</span>
+              <pre className="fill-vars-preview">{previewText}</pre>
+            </div>
+
+            {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
+
+            <div className="notes-modal-actions">
+              <button
+                type="button"
+                className="notes-secondary-button"
+                onClick={() => handleCopy(note.content)}
+              >
+                <Clipboard size={14} /> COPIAR ORIGINAL
+              </button>
+              <button type="submit" className="notes-primary-button">
+                <Check size={15} /> COPIAR PREENCHIDA
               </button>
             </div>
           </form>

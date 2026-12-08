@@ -333,8 +333,223 @@
   font-weight: 600;
 }
 
+.settings-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .16s, color .16s;
+}
+
+.settings-ghost-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.settings-analyst-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.settings-field > span {
+  color: var(--text-h);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.settings-field select,
+.settings-add-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-h);
+  background: var(--bg);
+  font-size: 12px;
+}
+
+.settings-field select:focus,
+.settings-add-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.settings-hint {
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-hint code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--accent);
+  background: var(--bg);
+  font-size: 10px;
+}
+
+.settings-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  color: #071527;
+  background: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-add-btn:hover {
+  filter: brightness(1.08);
+}
+
+.settings-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid rgba(239, 117, 117, .35);
+  border-radius: 6px;
+  color: #ffaaaa;
+  background: rgba(239, 117, 117, .09);
+  font-size: 11px;
+}
+
+:root[data-theme='light'] .settings-inline-error {
+  color: #a53d3d;
+}
+
+.settings-chips-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.settings-support-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  color: var(--text-h);
+  background: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.settings-support-chip.is-default {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.settings-chip-tag {
+  padding: 2px 6px;
+  border-radius: 10px;
+  color: #071527;
+  background: var(--accent);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.settings-chip-remove {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-soft);
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-chip-remove:hover {
+  color: #e28b83;
+}
+
+.settings-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings-segmented.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.settings-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
+}
+
+.settings-seg-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-h);
+}
+
+.settings-seg-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.settings-font-preview {
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-size: var(--text-note-size, 12px);
+  line-height: 1.6;
+}
+
 @media (max-width: 720px) {
-  .themes-grid.is-defaults {
+  .themes-grid.is-defaults,
+  .settings-analyst-grid {
     grid-template-columns: 1fr;
   }
 
@@ -346,5 +561,14 @@
 @media (max-width: 480px) {
   .settings-intro h1 {
     font-size: 29px;
+  }
+
+  .settings-add-row {
+    flex-direction: column;
+  }
+
+  .settings-add-btn {
+    min-height: 38px;
+    justify-content: center;
   }
 }
