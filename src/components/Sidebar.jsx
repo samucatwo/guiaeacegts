@@ -7,6 +7,7 @@ import {
   Home,
   LayoutList,
   Network,
+  Settings,
   StickyNote,
   X,
 } from 'lucide-react'
@@ -137,6 +138,16 @@ export function Sidebar({ activeView, onNavigate, isOpen, onClose, categories })
               </button>
             </div>
           )}
+
+          <p className="nav-label section-label">Sistema</p>
+          <button
+            className={`nav-item settings-nav-item ${activeView === 'configuracoes' ? 'active' : ''}`}
+            onClick={() => onNavigate('configuracoes')}
+          >
+            <Settings size={18} />
+            <span>Configurações</span>
+            {activeView === 'configuracoes' && <ChevronRight size={15} />}
+          </button>
         </nav>
 
         <div className="sidebar-footer">

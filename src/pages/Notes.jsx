@@ -115,6 +115,22 @@ export function Notes() {
     [tags]
   )
 
+  const failureOptions = useMemo(() => {
+    const counts = new Map()
+    for (const note of notes) {
+      if (!note.failure) continue
+      counts.set(note.failure, (counts.get(note.failure) || 0) + 1)
+    }
+
+    const allNames = new Set([...failures, ...counts.keys()])
+    return Array.from(allNames)
+      .sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }))
+      .map((name) => ({
+        name,
+        count: counts.get(name) || 0,
+      }))
+  }, [notes])
+
   // Destaca automaticamente as 2 notas mais visualizadas de cada falha (desde que views_count > 0)
   const featuredByNoteId = useMemo(() => {
     const grouped = new Map()
@@ -310,9 +326,11 @@ export function Notes() {
         <label className="notes-filter">
           <span className="visually-hidden">Filtrar por falha</span>
           <select value={failureFilter} onChange={(event) => setFailureFilter(event.target.value)}>
-            <option value="">Todas as falhas</option>
-            {failures.map((failure) => (
-              <option key={failure} value={failure}>{failure}</option>
+            <option value="">Todas as falhas ({notes.length})</option>
+            {failureOptions.map((option) => (
+              <option key={option.name} value={option.name}>
+                {option.name} ({option.count})
+              </option>
             ))}
           </select>
         </label>

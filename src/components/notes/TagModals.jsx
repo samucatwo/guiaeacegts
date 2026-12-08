@@ -8,6 +8,7 @@ import {
   normalizeTagColor,
 } from '../../data/tagColors'
 import { formatSupabaseError, getSupabaseClient } from '../../lib/supabaseClient'
+import { ModalPortal } from './ModalPortal'
 
 function TagColorPicker({ value, onChange, disabled, previewName }) {
   const normalized = normalizeTagColor(value)
@@ -105,46 +106,48 @@ export function TagQuickCreateModal({ onClose, onCreated }) {
   }
 
   return (
-    <div
-      className="notes-modal-backdrop tag-modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSaving) onClose()
-      }}
-    >
-      <section className="notes-modal tag-modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
-        <div className="notes-modal-heading">
-          <div>
-            <span className="eyebrow">CATEGORIZAÇÃO</span>
-            <h2 id="tag-modal-title">Nova tag</h2>
-          </div>
-          <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal" disabled={isSaving}>
-            <X size={20} />
-          </button>
-        </div>
-        <form className="note-form" onSubmit={saveTag}>
-          <label className="note-form-field">
-            <span>Nome da tag <i>*</i></span>
-            <input
-              autoFocus
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Digite o nome da nova tag..."
-            />
-          </label>
-          <div className="note-form-field">
-            <span>Cor da tag</span>
-            <TagColorPicker value={color} onChange={setColor} disabled={isSaving} previewName={name} />
-          </div>
-          {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
-          <div className="notes-modal-actions">
-            <button type="button" className="notes-secondary-button" onClick={onClose} disabled={isSaving}>CANCELAR</button>
-            <button type="submit" className="notes-primary-button" disabled={isSaving}>
-              {isSaving ? 'SALVANDO...' : 'SALVAR TAG'}
+    <ModalPortal onEscape={!isSaving ? onClose : undefined}>
+      <div
+        className="notes-modal-backdrop tag-modal-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isSaving) onClose()
+        }}
+      >
+        <section className="notes-modal tag-modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+          <div className="notes-modal-heading">
+            <div>
+              <span className="eyebrow">CATEGORIZAÇÃO</span>
+              <h2 id="tag-modal-title">Nova tag</h2>
+            </div>
+            <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal" disabled={isSaving}>
+              <X size={20} />
             </button>
           </div>
-        </form>
-      </section>
-    </div>
+          <form className="note-form" onSubmit={saveTag}>
+            <label className="note-form-field">
+              <span>Nome da tag <i>*</i></span>
+              <input
+                autoFocus
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Digite o nome da nova tag..."
+              />
+            </label>
+            <div className="note-form-field">
+              <span>Cor da tag</span>
+              <TagColorPicker value={color} onChange={setColor} disabled={isSaving} previewName={name} />
+            </div>
+            {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
+            <div className="notes-modal-actions">
+              <button type="button" className="notes-secondary-button" onClick={onClose} disabled={isSaving}>CANCELAR</button>
+              <button type="submit" className="notes-primary-button" disabled={isSaving}>
+                {isSaving ? 'SALVANDO...' : 'SALVAR TAG'}
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </ModalPortal>
   )
 }
 
@@ -293,141 +296,143 @@ export function TagManagerModal({ tags, notes, tagsById, onClose, onTagsChanged 
   const isBusy = isSaving || deletingId !== null
 
   return (
-    <div
-      className="notes-modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isBusy) onClose()
-      }}
-    >
-      <section
-        className="notes-modal tag-manager-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tag-manager-title"
+    <ModalPortal onEscape={!isBusy ? onClose : undefined}>
+      <div
+        className="notes-modal-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isBusy) onClose()
+        }}
       >
-        <div className="notes-modal-heading">
-          <div>
-            <span className="eyebrow"><Tags size={12} /> CATEGORIZAÇÃO</span>
-            <h2 id="tag-manager-title">Gerenciar tags</h2>
-          </div>
-          <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal" disabled={isBusy}>
-            <X size={20} />
-          </button>
-        </div>
-
-        <form className="note-form tag-manager-form" onSubmit={handleSubmit}>
-          <label className="note-form-field">
-            <span>{editingTag ? `Editando "${editingTag.name}"` : 'Nova tag'} <i>*</i></span>
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Nome da tag..."
-              disabled={isBusy}
-            />
-          </label>
-
-          <div className="note-form-field">
-            <span>Cor da tag</span>
-            <TagColorPicker value={color} onChange={setColor} disabled={isBusy} previewName={name} />
-          </div>
-
-          {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
-
-          <div className="notes-modal-actions">
-            {editingTag && (
-              <button type="button" className="notes-secondary-button" onClick={resetForm} disabled={isBusy}>
-                CANCELAR EDIÇÃO
-              </button>
-            )}
-            <button type="submit" className="notes-primary-button" disabled={isBusy}>
-              {editingTag ? <Check size={15} /> : <Plus size={15} />}
-              {isSaving ? 'SALVANDO...' : editingTag ? 'SALVAR ALTERAÇÕES' : 'CRIAR TAG'}
+        <section
+          className="notes-modal tag-manager-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tag-manager-title"
+        >
+          <div className="notes-modal-heading">
+            <div>
+              <span className="eyebrow"><Tags size={12} /> CATEGORIZAÇÃO</span>
+              <h2 id="tag-manager-title">Gerenciar tags</h2>
+            </div>
+            <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal" disabled={isBusy}>
+              <X size={20} />
             </button>
           </div>
-        </form>
 
-        <div className="tag-manager-divider" />
+          <form className="note-form tag-manager-form" onSubmit={handleSubmit}>
+            <label className="note-form-field">
+              <span>{editingTag ? `Editando "${editingTag.name}"` : 'Nova tag'} <i>*</i></span>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Nome da tag..."
+                disabled={isBusy}
+              />
+            </label>
 
-        <div className="tag-manager-list-header">
-          <span>Tags cadastradas ({tags.length})</span>
-        </div>
+            <div className="note-form-field">
+              <span>Cor da tag</span>
+              <TagColorPicker value={color} onChange={setColor} disabled={isBusy} previewName={name} />
+            </div>
 
-        {tags.length === 0 ? (
-          <p className="tag-manager-empty">Nenhuma tag cadastrada até o momento.</p>
-        ) : (
-          <div className="tag-manager-list">
-            {tags.map((tag) => {
-              const usageCount = tagUsageMap.get(String(tag.id)) || 0
-              const isConfirming = confirmDeleteId === tag.id
-              const isDeletingThis = deletingId === tag.id
+            {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
 
-              return (
-                <div
-                  key={tag.id}
-                  className={`tag-manager-item ${editingTag?.id === tag.id ? 'is-editing' : ''}`}
-                >
-                  <div className="tag-manager-item-info">
-                    <span className="note-tag" style={getTagStyle(tag.color)}>
-                      <span className="note-tag-dot" aria-hidden="true" />
-                      {tag.name}
-                    </span>
-                    <span className="tag-usage-count">
-                      {usageCount === 0
-                        ? 'Sem notas vinculadas'
-                        : `${usageCount} ${usageCount === 1 ? 'nota' : 'notas'}`}
-                    </span>
-                  </div>
+            <div className="notes-modal-actions">
+              {editingTag && (
+                <button type="button" className="notes-secondary-button" onClick={resetForm} disabled={isBusy}>
+                  CANCELAR EDIÇÃO
+                </button>
+              )}
+              <button type="submit" className="notes-primary-button" disabled={isBusy}>
+                {editingTag ? <Check size={15} /> : <Plus size={15} />}
+                {isSaving ? 'SALVANDO...' : editingTag ? 'SALVAR ALTERAÇÕES' : 'CRIAR TAG'}
+              </button>
+            </div>
+          </form>
 
-                  {isConfirming ? (
-                    <div className="tag-inline-confirm">
-                      <span>Excluir?</span>
-                      <button
-                        type="button"
-                        className="tag-inline-btn is-danger"
-                        onClick={() => executeDelete(tag)}
-                        disabled={isBusy}
-                      >
-                        {isDeletingThis ? 'Excluindo...' : 'Confirmar'}
-                      </button>
-                      <button
-                        type="button"
-                        className="tag-inline-btn"
-                        onClick={() => setConfirmDeleteId(null)}
-                        disabled={isBusy}
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="tag-manager-item-actions">
-                      <button
-                        type="button"
-                        className="note-action-icon"
-                        onClick={() => startEditing(tag)}
-                        disabled={isBusy}
-                        title={`Editar tag ${tag.name}`}
-                        aria-label={`Editar tag ${tag.name}`}
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="note-action-icon is-danger"
-                        onClick={() => requestDelete(tag)}
-                        disabled={isBusy}
-                        title={`Excluir tag ${tag.name}`}
-                        aria-label={`Excluir tag ${tag.name}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
+          <div className="tag-manager-divider" />
+
+          <div className="tag-manager-list-header">
+            <span>Tags cadastradas ({tags.length})</span>
           </div>
-        )}
-      </section>
-    </div>
+
+          {tags.length === 0 ? (
+            <p className="tag-manager-empty">Nenhuma tag cadastrada até o momento.</p>
+          ) : (
+            <div className="tag-manager-list">
+              {tags.map((tag) => {
+                const usageCount = tagUsageMap.get(String(tag.id)) || 0
+                const isConfirming = confirmDeleteId === tag.id
+                const isDeletingThis = deletingId === tag.id
+
+                return (
+                  <div
+                    key={tag.id}
+                    className={`tag-manager-item ${editingTag?.id === tag.id ? 'is-editing' : ''}`}
+                  >
+                    <div className="tag-manager-item-info">
+                      <span className="note-tag" style={getTagStyle(tag.color)}>
+                        <span className="note-tag-dot" aria-hidden="true" />
+                        {tag.name}
+                      </span>
+                      <span className="tag-usage-count">
+                        {usageCount === 0
+                          ? 'Sem notas vinculadas'
+                          : `${usageCount} ${usageCount === 1 ? 'nota' : 'notas'}`}
+                      </span>
+                    </div>
+
+                    {isConfirming ? (
+                      <div className="tag-inline-confirm">
+                        <span>Excluir?</span>
+                        <button
+                          type="button"
+                          className="tag-inline-btn is-danger"
+                          onClick={() => executeDelete(tag)}
+                          disabled={isBusy}
+                        >
+                          {isDeletingThis ? 'Excluindo...' : 'Confirmar'}
+                        </button>
+                        <button
+                          type="button"
+                          className="tag-inline-btn"
+                          onClick={() => setConfirmDeleteId(null)}
+                          disabled={isBusy}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="tag-manager-item-actions">
+                        <button
+                          type="button"
+                          className="note-action-icon"
+                          onClick={() => startEditing(tag)}
+                          disabled={isBusy}
+                          title={`Editar tag ${tag.name}`}
+                          aria-label={`Editar tag ${tag.name}`}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="note-action-icon is-danger"
+                          onClick={() => requestDelete(tag)}
+                          disabled={isBusy}
+                          title={`Excluir tag ${tag.name}`}
+                          aria-label={`Excluir tag ${tag.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </ModalPortal>
   )
 }

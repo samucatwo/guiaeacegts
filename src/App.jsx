@@ -4,6 +4,12 @@ import { CategoryCard } from './components/CategoryCard'
 import { Header } from './components/Header'
 import { Sidebar } from './components/Sidebar'
 import { categories } from './data/paralizados'
+import {
+  DEFAULT_THEME_ID,
+  LAST_DARK_THEME_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  isValidThemeId,
+} from './data/themes'
 import { ReformaEscolar } from './pages/ReformaEscolar'
 import { EscolaDesativada } from './pages/EscolaDesativada'
 import { MudancaEndereco } from './pages/MudancaEndereco'
@@ -12,6 +18,7 @@ import './App.css'
 const TimestampEditor = lazy(() => import('./pages/TimestampEditor').then((module) => ({ default: module.TimestampEditor })))
 const Notes = lazy(() => import('./pages/Notes').then((module) => ({ default: module.Notes })))
 const MascaraRI = lazy(() => import('./pages/MascaraRI').then((module) => ({ default: module.MascaraRI })))
+const Configuracoes = lazy(() => import('./pages/Configuracoes').then((module) => ({ default: module.Configuracoes })))
 const Topologia41 = lazy(() => import('./pages/topologias/Topologia41').then((module) => ({ default: module.Topologia41 })))
 const Topologia42 = lazy(() => import('./pages/topologias/Topologia42').then((module) => ({ default: module.Topologia42 })))
 const Topologia50 = lazy(() => import('./pages/topologias/Topologia50').then((module) => ({ default: module.Topologia50 })))
@@ -20,18 +27,34 @@ function App() {
   const [activeView, setActiveView] = useState('inicio')
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [theme, setTheme] = useState(() => localStorage.getItem('eace-theme') || 'dark')
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    return isValidThemeId(saved) ? saved : DEFAULT_THEME_ID
+  })
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('eace-theme', theme)
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    if (theme !== 'light') {
+      localStorage.setItem(LAST_DARK_THEME_STORAGE_KEY, theme)
+    }
   }, [theme])
+
+  const toggleLightDark = () => {
+    if (theme === 'light') {
+      const lastDark = localStorage.getItem(LAST_DARK_THEME_STORAGE_KEY)
+      setTheme(lastDark && isValidThemeId(lastDark) && lastDark !== 'light' ? lastDark : DEFAULT_THEME_ID)
+    } else {
+      setTheme('light')
+    }
+  }
 
   useEffect(() => {
     const titles = {
       notas: 'Notas | GUIA EACE',
       timestamp: 'Timestamp Fotográfico | GUIA EACE',
       'mascara-ri': 'Máscara RI | GUIA EACE',
+      configuracoes: 'Configurações | GUIA EACE',
       'topologia-4-1': 'Topologia 4.1 | GUIA EACE',
       'topologia-4-2': 'Topologia 4.2 | GUIA EACE',
       'topologia-5-0': 'Topologia 5.0 | GUIA EACE',
@@ -63,7 +86,7 @@ function App() {
       <div className="main-shell">
         <Header
           theme={theme}
-          onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          onToggleTheme={toggleLightDark}
           onOpenMenu={() => setIsSidebarOpen(true)}
           searchTerm={searchTerm}
           onSearch={setSearchTerm}
@@ -82,6 +105,10 @@ function App() {
           ) : activeView === 'mascara-ri' ? (
             <Suspense fallback={<div className="empty-state">Carregando Máscara RI...</div>}>
               <MascaraRI />
+            </Suspense>
+          ) : activeView === 'configuracoes' ? (
+            <Suspense fallback={<div className="empty-state">Carregando Configurações...</div>}>
+              <Configuracoes theme={theme} onSelectTheme={setTheme} />
             </Suspense>
           ) : activeView === 'topologia-4-1' ? (
             <Suspense fallback={<div className="empty-state">Carregando Topologia 4.1...</div>}>

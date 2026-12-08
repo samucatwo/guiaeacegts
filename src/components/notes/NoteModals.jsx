@@ -3,6 +3,7 @@ import { AlertCircle, Check, Plus, Trash2, X } from 'lucide-react'
 import { failures } from '../../data/failures'
 import { getNoteTags, getTagStyle } from '../../data/tagColors'
 import { formatSupabaseError, getSupabaseClient } from '../../lib/supabaseClient'
+import { ModalPortal } from './ModalPortal'
 
 export function NoteFormModal({
   noteToEdit,
@@ -97,103 +98,105 @@ export function NoteFormModal({
     .filter(Boolean)
 
   return (
-    <div
-      className="notes-modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSaving) onClose()
-      }}
-    >
-      <section className="notes-modal note-form-modal" role="dialog" aria-modal="true" aria-labelledby="note-form-title">
-        <div className="notes-modal-heading">
-          <div>
-            <span className="eyebrow">NOTAS</span>
-            <h2 id="note-form-title">{isEditing ? 'Editar nota' : 'Nova nota'}</h2>
+    <ModalPortal onEscape={!isSaving ? onClose : undefined}>
+      <div
+        className="notes-modal-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isSaving) onClose()
+        }}
+      >
+        <section className="notes-modal note-form-modal" role="dialog" aria-modal="true" aria-labelledby="note-form-title">
+          <div className="notes-modal-heading">
+            <div>
+              <span className="eyebrow">NOTAS</span>
+              <h2 id="note-form-title">{isEditing ? 'Editar nota' : 'Nova nota'}</h2>
+            </div>
+            <button className="notes-modal-close" onClick={onClose} aria-label="Fechar formulário" disabled={isSaving}>
+              <X size={20} />
+            </button>
           </div>
-          <button className="notes-modal-close" onClick={onClose} aria-label="Fechar formulário" disabled={isSaving}>
-            <X size={20} />
-          </button>
-        </div>
 
-        <form className="note-form" onSubmit={saveNote}>
-          <label className="note-form-field">
-            <span>Falha <i>*</i></span>
-            <select required value={failure} onChange={(event) => setFailure(event.target.value)}>
-              <option value="">Selecione a falha...</option>
-              {failures.map((option) => (
-                <option key={option} value={option}>{option}</option>
-              ))}
-            </select>
-          </label>
+          <form className="note-form" onSubmit={saveNote}>
+            <label className="note-form-field">
+              <span>Falha <i>*</i></span>
+              <select required value={failure} onChange={(event) => setFailure(event.target.value)}>
+                <option value="">Selecione a falha...</option>
+                {failures.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            </label>
 
-          <div className="note-form-field">
-            <div className="note-tag-field-header">
-              <span>
-                Tags <i>*</i>{' '}
-                <small className="note-tag-counter">
-                  ({selectedTagsList.length}{' '}
-                  {selectedTagsList.length === 1 ? 'selecionada' : 'selecionadas'})
-                </small>
-              </span>
-              <button type="button" className="notes-secondary-button note-inline-add-tag" onClick={onOpenTag}>
-                <Plus size={14} /> NOVA TAG
-              </button>
+            <div className="note-form-field">
+              <div className="note-tag-field-header">
+                <span>
+                  Tags <i>*</i>{' '}
+                  <small className="note-tag-counter">
+                    ({selectedTagsList.length}{' '}
+                    {selectedTagsList.length === 1 ? 'selecionada' : 'selecionadas'})
+                  </small>
+                </span>
+                <button type="button" className="notes-secondary-button note-inline-add-tag" onClick={onOpenTag}>
+                  <Plus size={14} /> NOVA TAG
+                </button>
+              </div>
+
+              {tags.length === 0 ? (
+                <div className="note-tag-picker-empty">
+                  Ainda não existem tags. Clique em <strong>NOVA TAG</strong> para criar a primeira.
+                </div>
+              ) : (
+                <div className="note-tag-picker" role="group" aria-label="Selecionar tags da nota">
+                  <div className="note-tag-picker-grid">
+                    {tags.map((tag) => {
+                      const isSelected = selectedTagIds.some((id) => String(id) === String(tag.id))
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          className={`note-tag-option ${isSelected ? 'is-selected' : ''}`}
+                          style={getTagStyle(tag.color)}
+                          onClick={() => toggleTag(tag.id)}
+                          aria-pressed={isSelected}
+                        >
+                          <span className="note-tag-dot" aria-hidden="true" />
+                          <span>{tag.name}</span>
+                          {isSelected && <Check size={13} strokeWidth={3} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {tagCreatedNotice && <small className="note-form-success">Tag cadastrada e marcada!</small>}
             </div>
 
-            {tags.length === 0 ? (
-              <div className="note-tag-picker-empty">
-                Ainda não existem tags. Clique em <strong>NOVA TAG</strong> para criar a primeira.
-              </div>
-            ) : (
-              <div className="note-tag-picker" role="group" aria-label="Selecionar tags da nota">
-                <div className="note-tag-picker-grid">
-                  {tags.map((tag) => {
-                    const isSelected = selectedTagIds.some((id) => String(id) === String(tag.id))
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        className={`note-tag-option ${isSelected ? 'is-selected' : ''}`}
-                        style={getTagStyle(tag.color)}
-                        onClick={() => toggleTag(tag.id)}
-                        aria-pressed={isSelected}
-                      >
-                        <span className="note-tag-dot" aria-hidden="true" />
-                        <span>{tag.name}</span>
-                        {isSelected && <Check size={13} strokeWidth={3} />}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+            <label className="note-form-field">
+              <span>Texto da nota <i>*</i></span>
+              <textarea
+                required
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="Digite aqui a informação, orientação ou procedimento técnico que deseja armazenar..."
+                rows={8}
+              />
+            </label>
 
-            {tagCreatedNotice && <small className="note-form-success">Tag cadastrada e marcada!</small>}
-          </div>
+            {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
 
-          <label className="note-form-field">
-            <span>Texto da nota <i>*</i></span>
-            <textarea
-              required
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="Digite aqui a informação, orientação ou procedimento técnico que deseja armazenar..."
-              rows={8}
-            />
-          </label>
-
-          {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
-
-          <div className="notes-modal-actions">
-            <button type="button" className="notes-secondary-button" onClick={onClose} disabled={isSaving}>
-              CANCELAR
-            </button>
-            <button type="submit" className="notes-primary-button" disabled={isSaving || tags.length === 0}>
-              {isSaving ? 'SALVANDO...' : isEditing ? 'SALVAR ALTERAÇÕES' : 'SALVAR NOTA'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+            <div className="notes-modal-actions">
+              <button type="button" className="notes-secondary-button" onClick={onClose} disabled={isSaving}>
+                CANCELAR
+              </button>
+              <button type="submit" className="notes-primary-button" disabled={isSaving || tags.length === 0}>
+                {isSaving ? 'SALVANDO...' : isEditing ? 'SALVAR ALTERAÇÕES' : 'SALVAR NOTA'}
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </ModalPortal>
   )
 }
 
@@ -225,55 +228,57 @@ export function DeleteNoteModal({ note, tagsById, onClose, onDeleted }) {
   }
 
   return (
-    <div
-      className="notes-modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isDeleting) onClose()
-      }}
-    >
-      <section className="notes-modal tag-modal" role="dialog" aria-modal="true" aria-labelledby="delete-note-title">
-        <div className="notes-modal-heading">
-          <div>
-            <span className="eyebrow">CONFIRMAÇÃO</span>
-            <h2 id="delete-note-title">Excluir nota</h2>
-          </div>
-          <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal" disabled={isDeleting}>
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="delete-note-body">
-          <p>Tem certeza que deseja excluir esta nota permanentemente? Esta ação não pode ser desfeita.</p>
-          <div className="delete-note-preview">
-            <strong>{note.failure}</strong>
-            <div className="note-tags-list">
-              {noteTags.length > 0 ? (
-                noteTags.map((tag) => (
-                  <span key={tag.id} className="note-tag" style={getTagStyle(tag.color)}>
-                    <span className="note-tag-dot" aria-hidden="true" />
-                    {tag.name}
-                  </span>
-                ))
-              ) : (
-                <span className="note-tag">Sem tag</span>
-              )}
+    <ModalPortal onEscape={!isDeleting ? onClose : undefined}>
+      <div
+        className="notes-modal-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isDeleting) onClose()
+        }}
+      >
+        <section className="notes-modal tag-modal" role="dialog" aria-modal="true" aria-labelledby="delete-note-title">
+          <div className="notes-modal-heading">
+            <div>
+              <span className="eyebrow">CONFIRMAÇÃO</span>
+              <h2 id="delete-note-title">Excluir nota</h2>
             </div>
-            <p>{note.content}</p>
+            <button className="notes-modal-close" onClick={onClose} aria-label="Fechar modal" disabled={isDeleting}>
+              <X size={20} />
+            </button>
           </div>
-        </div>
 
-        {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
+          <div className="delete-note-body">
+            <p>Tem certeza que deseja excluir esta nota permanentemente? Esta ação não pode ser desfeita.</p>
+            <div className="delete-note-preview">
+              <strong>{note.failure}</strong>
+              <div className="note-tags-list">
+                {noteTags.length > 0 ? (
+                  noteTags.map((tag) => (
+                    <span key={tag.id} className="note-tag" style={getTagStyle(tag.color)}>
+                      <span className="note-tag-dot" aria-hidden="true" />
+                      {tag.name}
+                    </span>
+                  ))
+                ) : (
+                  <span className="note-tag">Sem tag</span>
+                )}
+              </div>
+              <p>{note.content}</p>
+            </div>
+          </div>
 
-        <div className="notes-modal-actions">
-          <button type="button" className="notes-secondary-button" onClick={onClose} disabled={isDeleting}>
-            CANCELAR
-          </button>
-          <button type="button" className="notes-danger-button" onClick={handleDelete} disabled={isDeleting}>
-            <Trash2 size={15} />
-            {isDeleting ? 'EXCLUINDO...' : 'EXCLUIR NOTA'}
-          </button>
-        </div>
-      </section>
-    </div>
+          {error && <div className="notes-error form-error" role="alert"><AlertCircle size={16} />{error}</div>}
+
+          <div className="notes-modal-actions">
+            <button type="button" className="notes-secondary-button" onClick={onClose} disabled={isDeleting}>
+              CANCELAR
+            </button>
+            <button type="button" className="notes-danger-button" onClick={handleDelete} disabled={isDeleting}>
+              <Trash2 size={15} />
+              {isDeleting ? 'EXCLUINDO...' : 'EXCLUIR NOTA'}
+            </button>
+          </div>
+        </section>
+      </div>
+    </ModalPortal>
   )
 }

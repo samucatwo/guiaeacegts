@@ -18,6 +18,8 @@ export function Header({ theme, onToggleTheme, onOpenMenu, searchTerm, onSearch,
       ? 'Timestamp Fotográfico'
       : activeView === 'mascara-ri'
       ? 'Máscara RI'
+      : activeView === 'configuracoes'
+      ? 'Configurações'
       : activeView === 'inicio'
       ? 'Início'
       : activeView === 'paralizados'
@@ -60,10 +62,10 @@ export function Header({ theme, onToggleTheme, onOpenMenu, searchTerm, onSearch,
         <button
           className="theme-toggle"
           onClick={onToggleTheme}
-          aria-label={`Ativar tema ${theme === 'dark' ? 'claro' : 'escuro'}`}
+          aria-label={`Ativar tema ${theme === 'light' ? 'escuro' : 'claro'}`}
         >
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-          <span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span>
+          {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+          <span>{theme === 'light' ? 'Escuro' : 'Claro'}</span>
         </button>
       </div>
     </header>
