@@ -1,10 +1,12 @@
 import { Menu, Moon, Search, Sun } from 'lucide-react'
+import { NotificationsMenu } from './NotificationsMenu'
 
 export function Header({
   theme,
   onToggleTheme,
   onOpenMenu,
   onOpenCommandPalette,
+  updatesState,
   activeView,
 }) {
   const isTopologia = activeView.startsWith('topologia')
@@ -64,6 +66,7 @@ export function Header({
           <span className="global-search-label">Busca rápida...</span>
           <kbd>Ctrl K</kbd>
         </button>
+        <NotificationsMenu updatesState={updatesState} />
         <button
           className="theme-toggle"
           onClick={onToggleTheme}

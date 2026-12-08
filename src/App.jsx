@@ -2,9 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Info, ListChecks, ShieldCheck } from 'lucide-react'
 import { CategoryCard } from './components/CategoryCard'
 import { CommandPalette } from './components/CommandPalette'
+import { ForceUpdateModal } from './components/ForceUpdateModal'
 import { Header } from './components/Header'
 import { HomeDashboard } from './components/HomeDashboard'
 import { Sidebar } from './components/Sidebar'
+import { APP_VERSION, formatVersionLabel } from './data/appVersion'
 import { categories } from './data/paralizados'
 import {
   applyDisplayPreferences,
@@ -19,6 +21,7 @@ import {
   THEME_STORAGE_KEY,
   isValidThemeId,
 } from './data/themes'
+import { useAppUpdates } from './hooks/useAppUpdates'
 import { ReformaEscolar } from './pages/ReformaEscolar'
 import { EscolaDesativada } from './pages/EscolaDesativada'
 import { MudancaEndereco } from './pages/MudancaEndereco'
@@ -57,6 +60,7 @@ function App() {
     const saved = localStorage.getItem(THEME_STORAGE_KEY)
     return isValidThemeId(saved) ? saved : DEFAULT_THEME_ID
   })
+  const updatesState = useAppUpdates()
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -148,6 +152,7 @@ function App() {
           onToggleTheme={toggleLightDark}
           onOpenMenu={() => setIsSidebarOpen(true)}
           onOpenCommandPalette={() => setIsCommandOpen(true)}
+          updatesState={updatesState}
           activeView={activeView}
         />
         <main className="main-content">
@@ -213,7 +218,9 @@ function App() {
         </main>
         <footer className="footer">
           <span>GUIA EACE</span>
-          <span>Base estrutural v1.0</span>
+          <span>
+            Versão {formatVersionLabel(updatesState.latestUpdate?.version || APP_VERSION)}
+          </span>
         </footer>
       </div>
 
@@ -224,6 +231,11 @@ function App() {
           onOpenNotesWithFilter={openNotesWithFilter}
         />
       )}
+
+      <ForceUpdateModal
+        update={updatesState.pendingForceUpdate}
+        onReload={updatesState.applyForceUpdate}
+      />
     </div>
   )
 }
