@@ -11,7 +11,12 @@ import {
   UserCheck,
   X,
 } from 'lucide-react'
-import { DEFAULT_PREFERENCES, DEFAULT_SUPPORTS } from '../data/preferences'
+import {
+  DEFAULT_PREFERENCES,
+  DEFAULT_SUPPORTS,
+  canonicalizeSupportName,
+  normalizeAnalystKey,
+} from '../data/preferences'
 import { THEMES, getThemeById } from '../data/themes'
 import './configuracoes.css'
 
@@ -35,12 +40,16 @@ export function Configuracoes({
 
   const handleAddSupport = (event) => {
     event.preventDefault()
-    const clean = newSupport.trim().toUpperCase()
+    const clean = canonicalizeSupportName(newSupport)
     if (!clean) {
       setSupportError('Digite o nome do suporte para adicionar.')
       return
     }
-    if (preferences.supports.includes(clean)) {
+    if (
+      preferences.supports.some(
+        (item) => normalizeAnalystKey(item) === normalizeAnalystKey(clean)
+      )
+    ) {
       setSupportError('Este suporte já está na lista.')
       return
     }

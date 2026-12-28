@@ -2,10 +2,9 @@ export const PREFERENCES_STORAGE_KEY = 'eace-analyst-preferences'
 export const LAST_VIEW_STORAGE_KEY = 'eace-last-view'
 
 export const DEFAULT_SUPPORTS = [
-  'CAIO VILANTE',
-  'JOSÉ CHAVES',
-  'MATHEUS GOMES',
-  'SAMUEL AMORIM',
+  'Samuel Amorim',
+  'Caio Vilante',
+  'Mateus Gomes',
 ]
 
 export const DEFAULT_PREFERENCES = {
@@ -30,6 +29,32 @@ export const VIEW_LABELS = {
   configuracoes: 'Configurações',
 }
 
+const CANONICAL_SUPPORTS_MAP = new Map([
+  ['samuel amorim', 'Samuel Amorim'],
+  ['caio vilante', 'Caio Vilante'],
+  ['mateus gomes', 'Mateus Gomes'],
+  ['matheus gomes', 'Mateus Gomes'],
+])
+
+const REMOVED_SUPPORTS = new Set(['jose chaves', 'josé chaves'])
+
+export function normalizeAnalystKey(name) {
+  return String(name || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+}
+
+export function canonicalizeSupportName(name) {
+  const trimmed = String(name || '').trim().replace(/\s+/g, ' ')
+  if (!trimmed) return ''
+  const key = normalizeAnalystKey(trimmed)
+  if (REMOVED_SUPPORTS.has(key)) return ''
+  return CANONICAL_SUPPORTS_MAP.get(key) ?? trimmed
+}
+
 export function loadPreferences() {
   try {
     const raw = localStorage.getItem(PREFERENCES_STORAGE_KEY)
@@ -38,18 +63,26 @@ export function loadPreferences() {
 
     const rawSupports = Array.isArray(parsed?.supports)
       ? parsed.supports
-          .map((item) => (typeof item === 'string' ? item.trim().toUpperCase() : ''))
+          .map((item) => (typeof item === 'string' ? canonicalizeSupportName(item) : ''))
           .filter(Boolean)
       : []
 
-    const uniqueSupports = Array.from(new Set(rawSupports))
+    const seenKeys = new Set()
+    const uniqueSupports = []
+    for (const item of rawSupports) {
+      const key = normalizeAnalystKey(item)
+      if (seenKeys.has(key)) continue
+      seenKeys.add(key)
+      uniqueSupports.push(item)
+    }
+
     const supports = uniqueSupports.length > 0 ? uniqueSupports : [...DEFAULT_SUPPORTS]
 
-    const defaultSupport =
-      typeof parsed?.defaultSupport === 'string' &&
-      supports.includes(parsed.defaultSupport.trim().toUpperCase())
-        ? parsed.defaultSupport.trim().toUpperCase()
-        : ''
+    const candidateDefault = canonicalizeSupportName(parsed?.defaultSupport)
+    const matchedDefault = supports.find(
+      (item) => normalizeAnalystKey(item) === normalizeAnalystKey(candidateDefault)
+    )
+    const defaultSupport = matchedDefault || ''
 
     const density = parsed?.density === 'compact' ? 'compact' : 'normal'
     const fontScale = ['sm', 'md', 'lg'].includes(parsed?.fontScale) ? parsed.fontScale : 'md'
