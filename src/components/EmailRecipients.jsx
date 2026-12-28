@@ -1,13 +1,5 @@
 import { Check, Copy } from 'lucide-react'
-
-export const PLANEJAMENTO_TO = 'planejamento@eace.org.br'
-export const PLANEJAMENTO_CC = [
-  'suporte@eace.org.br',
-  'martino.cardoso@gtsnet.com.br',
-  'douglas.bicudo@eace.org.br',
-  'cristiano.sousa@gtsnet.com.br',
-]
-export const PLANEJAMENTO_CC_STRING = PLANEJAMENTO_CC.join('; ')
+import { PLANEJAMENTO_CC, PLANEJAMENTO_TO } from '../data/emailRecipients'
 
 export function EmailRecipients({ to = PLANEJAMENTO_TO, cc = PLANEJAMENTO_CC, copy, copied }) {
   const ccValue = Array.isArray(cc) ? cc.join('; ') : cc
