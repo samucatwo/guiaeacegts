@@ -1,0 +1,528 @@
+.croqui-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: rise 0.3s ease both;
+}
+
+.croqui-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.croqui-header-copy h1 {
+  margin: 8px 0 6px;
+  color: var(--text-h);
+  font: 700 clamp(28px, 3vw, 38px) / 1.08 var(--heading);
+  letter-spacing: -0.025em;
+}
+
+.croqui-header-copy p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.croqui-export-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.croqui-status-banner {
+  padding: 10px 14px;
+  border: 1px solid rgba(102, 197, 155, 0.45);
+  border-left: 3px solid #66c59b;
+  border-radius: 7px;
+  color: #66c59b;
+  background: rgba(102, 197, 155, 0.1);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.croqui-status-banner.is-error {
+  border-color: rgba(226, 139, 131, 0.45);
+  border-left-color: #e28b83;
+  color: #e28b83;
+  background: rgba(226, 139, 131, 0.1);
+}
+
+.croqui-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.croqui-editor-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Toolbar */
+.croqui-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.croqui-tool-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.croqui-tool-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+}
+
+.croqui-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  font: 600 12px var(--sans);
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.croqui-tool-btn:hover {
+  color: var(--text-h);
+  background: var(--surface-hover);
+}
+
+.croqui-tool-btn.is-active {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.croqui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.croqui-icon-btn:hover:not(:disabled) {
+  color: var(--text-h);
+  background: var(--surface-hover);
+}
+
+.croqui-icon-btn.is-active {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.croqui-icon-btn.danger:hover:not(:disabled) {
+  color: #e28b83;
+  background: rgba(226, 139, 131, 0.12);
+}
+
+.croqui-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.croqui-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.croqui-zoom-label {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font: 600 11px var(--sans);
+  cursor: pointer;
+}
+
+.croqui-zoom-label:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.croqui-clear-btn {
+  margin-left: auto;
+}
+
+/* Prancheta SVG */
+.croqui-canvas-viewport {
+  position: relative;
+  width: 100%;
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  min-height: 500px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  transition: border-color 0.18s;
+}
+
+.croqui-canvas-viewport.is-drag-over {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.croqui-canvas-sheet {
+  position: relative;
+  max-width: none;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+}
+
+.croqui-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  touch-action: none;
+}
+
+.croqui-svg.cursor-crosshair {
+  cursor: crosshair;
+}
+
+.croqui-svg.cursor-copy {
+  cursor: copy;
+}
+
+.croqui-svg.cursor-grab {
+  cursor: grab;
+}
+
+.croqui-svg.cursor-grab:active {
+  cursor: grabbing;
+}
+
+.croqui-item {
+  cursor: move;
+}
+
+.croqui-svg.cursor-crosshair .croqui-item,
+.croqui-svg.cursor-copy .croqui-item {
+  cursor: inherit;
+}
+
+.croqui-drop-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font: 700 18px var(--heading);
+  pointer-events: none;
+}
+
+.croqui-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.croqui-hint-bar strong {
+  color: var(--text-muted);
+}
+
+/* Painel inspetor lateral */
+.croqui-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.croqui-panel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.croqui-panel-card h2 {
+  margin: 0;
+  color: var(--text-h);
+  font: 650 13px var(--heading);
+  letter-spacing: 0.01em;
+}
+
+.croqui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.croqui-field > span {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.croqui-field input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  color: var(--text-h);
+  background: var(--bg);
+  font: 500 12px var(--sans);
+}
+
+.croqui-field input[type='text']:focus {
+  border-color: var(--accent);
+}
+
+.croqui-field input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.croqui-range-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.croqui-range-label strong {
+  color: var(--text-h);
+  font-size: 11px;
+}
+
+.croqui-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.croqui-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.croqui-checkbox input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.croqui-preset-chips,
+.croqui-pos-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.croqui-chip {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-muted);
+  background: var(--bg);
+  font: 500 11px var(--sans);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.croqui-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-h);
+}
+
+.croqui-chip.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.croqui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-h);
+  background: var(--surface);
+  font: 600 12px var(--sans);
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s, color 0.16s, opacity 0.16s;
+}
+
+.croqui-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.croqui-btn.primary {
+  border-color: var(--accent);
+  color: #17221f;
+  background: var(--accent);
+  font-weight: 700;
+}
+
+.croqui-btn.primary:hover:not(:disabled) {
+  color: #17221f;
+  opacity: 0.92;
+}
+
+.croqui-btn.small {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 11px;
+  flex: 1;
+}
+
+.croqui-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.croqui-btn.danger:hover:not(:disabled) {
+  border-color: rgba(226, 139, 131, 0.55);
+  color: #e28b83;
+  background: rgba(226, 139, 131, 0.1);
+}
+
+.croqui-btn.full-width {
+  width: 100%;
+  flex: none;
+}
+
+.croqui-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.croqui-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.croqui-rotation-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.croqui-dims-readout {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.croqui-empty-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.croqui-bg-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--text-soft);
+  background: var(--bg);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1120px) {
+  .croqui-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .croqui-inspector {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .croqui-inspector {
+    grid-template-columns: 1fr;
+  }
+
+  .croqui-export-actions {
+    width: 100%;
+  }
+
+  .croqui-export-actions .croqui-btn {
+    flex: 1;
+  }
+
+  .croqui-canvas-viewport {
+    min-height: 360px;
+    padding: 10px;
+    justify-content: flex-start;
+  }
+
+  .croqui-tool-divider {
+    display: none;
+  }
+}

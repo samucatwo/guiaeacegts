@@ -23,6 +23,7 @@ export const VIEW_LABELS = {
   notas: 'Notas Técnicas',
   timestamp: 'Timestamp Fotográfico',
   'mascara-ri': 'Máscara RI',
+  croquis: 'Croquis',
   'topologia-4-1': 'Topologia 4.1',
   'topologia-4-2': 'Topologia 4.2',
   'topologia-5-0': 'Topologia 5.0',

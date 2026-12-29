@@ -7,6 +7,7 @@ import {
   Home,
   LayoutList,
   Network,
+  PencilRuler,
   Settings,
   StickyNote,
   X,
@@ -101,6 +102,15 @@ export function Sidebar({ activeView, onNavigate, isOpen, onClose, categories })
             <FileText size={18} />
             <span>Máscara RI</span>
             {activeView === 'mascara-ri' && <ChevronRight size={15} />}
+          </button>
+
+          <button
+            className={`nav-item croquis-nav-item ${activeView === 'croquis' ? 'active' : ''}`}
+            onClick={() => onNavigate('croquis')}
+          >
+            <PencilRuler size={18} />
+            <span>Croquis</span>
+            {activeView === 'croquis' && <ChevronRight size={15} />}
           </button>
 
           {/* NOVO MENU LATERAL: TOPOLOGIAS (Expansível / Retrátil) */}

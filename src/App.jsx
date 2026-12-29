@@ -34,6 +34,9 @@ const Notes = lazy(() => import('./pages/Notes').then((module) => ({ default: mo
 const MascaraRI = lazy(() =>
   import('./pages/MascaraRI').then((module) => ({ default: module.MascaraRI }))
 )
+const Croquis = lazy(() =>
+  import('./pages/Croquis').then((module) => ({ default: module.Croquis }))
+)
 const Configuracoes = lazy(() =>
   import('./pages/Configuracoes').then((module) => ({ default: module.Configuracoes }))
 )
@@ -104,6 +107,7 @@ function App() {
       notas: 'Notas | GUIA EACE',
       timestamp: 'Timestamp Fotográfico | GUIA EACE',
       'mascara-ri': 'Máscara RI | GUIA EACE',
+      croquis: 'Croquis | GUIA EACE',
       configuracoes: 'Configurações | GUIA EACE',
       'topologia-4-1': 'Topologia 4.1 | GUIA EACE',
       'topologia-4-2': 'Topologia 4.2 | GUIA EACE',
@@ -174,6 +178,10 @@ function App() {
                 key={`${preferences.defaultSupport}|${preferences.supports.join(',')}`}
                 preferences={preferences}
               />
+            </Suspense>
+          ) : activeView === 'croquis' ? (
+            <Suspense fallback={<div className="empty-state">Carregando editor de croquis...</div>}>
+              <Croquis />
             </Suspense>
           ) : activeView === 'configuracoes' ? (
             <Suspense fallback={<div className="empty-state">Carregando Configurações...</div>}>

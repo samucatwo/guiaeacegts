@@ -10,6 +10,7 @@ import {
   FileText,
   History,
   Network,
+  PencilRuler,
   Search,
   Sparkles,
   Star,
@@ -202,7 +203,7 @@ export function HomeDashboard({
           <span className="metric-icon">
             <Wrench size={18} />
           </span>
-          <strong>04</strong>
+          <strong>05</strong>
           <span>Ferramentas operacionais ativas</span>
         </button>
       </section>
@@ -254,6 +255,20 @@ export function HomeDashboard({
             <div>
               <strong>Timestamp Fotográfico</strong>
               <span>Carimbo em evidências</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="quick-link-card"
+            onClick={() => onNavigate('croquis')}
+          >
+            <span className="quick-link-icon">
+              <PencilRuler size={18} />
+            </span>
+            <div>
+              <strong>Croquis</strong>
+              <span>Desenhar e exportar croquis</span>
             </div>
           </button>
 

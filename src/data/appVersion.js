@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.0'
+export const APP_VERSION = '1.3.0'
 export const APPLIED_UPDATE_STORAGE_KEY = 'eace-applied-update-id'
 export const READ_UPDATES_STORAGE_KEY = 'eace-read-update-ids'
 

@@ -26,6 +26,8 @@ export function Header({
       ? 'Timestamp Fotográfico'
       : activeView === 'mascara-ri'
       ? 'Máscara RI'
+      : activeView === 'croquis'
+      ? 'Croquis'
       : activeView === 'configuracoes'
       ? 'Configurações'
       : activeView === 'inicio'
